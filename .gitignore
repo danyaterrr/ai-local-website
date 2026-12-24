@@ -1,0 +1,20 @@
+# Локальные настройки и секреты
+.env
+.env.*
+!.env.example
+/.secrets/
+
+# Рабочие материалы и результаты локальных запусков
+/data/private/
+/models/local/
+/runs/local/
+*.log
+
+# Файлы ОС, редакторов и временные копии
+.DS_Store
+Thumbs.db
+Desktop.ini
+/.idea/
+/.vscode/
+*.swp
+*~
