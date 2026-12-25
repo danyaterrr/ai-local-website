@@ -28,7 +28,7 @@ def detector():
 
 @st.cache_resource
 def load_model(file_version):
-    # Загружаем только локальный файл, созданный нашим train.py.
+    # Загружаем только локальный файл, созданный командой обучения проекта.
     content = MODEL_PATH.read_bytes()
     digest = hashlib.sha256(content).hexdigest()
     bundle = joblib.load(io.BytesIO(content))
@@ -122,7 +122,7 @@ def main():
     if state.get("request") != current:
         state.pop("result", None)
     if not MODEL_PATH.is_file():
-        st.error("Файл модели отсутствует. Запустите python train.py по инструкции в README.")
+        st.error("Файл модели отсутствует. Запустите train_selected_ridge.py по инструкции в README.")
         return
     if st.button("Оценить", type="primary"):
         state.request = current

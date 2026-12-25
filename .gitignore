@@ -10,6 +10,7 @@ __pycache__/
 /data/private/
 /models/local/
 /runs/local/
+/docs/results/readmepp-651-selection.csv
 *.log
 
 # Файлы ОС, редакторов и временные копии

@@ -85,8 +85,17 @@ def metrics(truth, predicted):
     by_level = {}
     for number in present:
         group = errors[truth == number]
+        actual = truth == number
+        assigned = predicted == number
+        correct = int(np.sum(actual & assigned))
+        assigned_n = int(assigned.sum())
+        denominator = int(actual.sum()) + assigned_n
         by_level[LEVELS[number - 1]] = {
-            "n": len(group), "recall": float(np.mean(group == 0)), "mae": float(np.abs(group).mean())
+            "n": len(group), "predicted_n": assigned_n,
+            "precision": correct / assigned_n if assigned_n else 0.0,
+            "recall": float(np.mean(group == 0)),
+            "f1": 2 * correct / denominator if denominator else 0.0,
+            "mae": float(np.abs(group).mean()),
         }
     return {
         "n": len(truth),
@@ -96,6 +105,7 @@ def metrics(truth, predicted):
         "qwk": float(cohen_kappa_score(truth, predicted, labels=LABELS, weights="quadratic"))
         if len(present) > 1 or len(np.unique(predicted)) > 1 else None,
         "large_error_rate": float(np.mean(np.abs(errors) >= 2)),
+        "large_error_n": int(np.sum(np.abs(errors) >= 2)),
         "under_by_2_or_more": int(np.sum(errors <= -2)),
         "over_by_2_or_more": int(np.sum(errors >= 2)),
         "matrix": confusion_matrix(truth, predicted, labels=LABELS).tolist(),
@@ -144,7 +154,8 @@ def compare_pair(rows, predictions):
 
 
 def monitor(current, previous):
-    if previous["id_sha256"] != current["id_sha256"] or previous["split"] != "dev":
+    if (previous["id_sha256"] != current["id_sha256"] or previous["split"] != "dev"
+            or previous["selected"] != current["selected"]):
         raise SystemExit("Для мониторинга нужны одинаковые данные dev.")
     before = previous["metrics"]["all"][previous["selected"]]
     after = current["metrics"]["all"][current["selected"]]
@@ -163,10 +174,92 @@ def monitor(current, previous):
     }
 
 
+def evaluate_selected_ridge():
+    """Monitor the active, fixed Ridge on previously reviewed CEFR-SP dev."""
+    from experiment_ridge_accuracy import load_part
+    from train_selected_ridge import EXPECTED_CUTOFFS, OUTPUT_REPORT, SELECTED, SELECTION_REPORT
+
+    selection = json.loads(SELECTION_REPORT.read_text(encoding="utf-8"))
+    training = json.loads(OUTPUT_REPORT.read_text(encoding="utf-8"))
+    if (selection["selected"] != SELECTED or selection["data_revision"] != REVISION
+            or selection["test_used"] is not False or training["variant"] != SELECTED
+            or training["data_revision"] != REVISION
+            or training["train_id_sha256"] != selection["train_id_sha256"]
+            or training["test_used"] is not False or training["dev_used"] is not False
+            or training["cutoffs"] != EXPECTED_CUTOFFS):
+        raise SystemExit("Отчёт выбранной модели не совпадает с зафиксированным протоколом.")
+    if training["python"] != sys.version.split()[0] or any(
+        version(pkg) != value for pkg, value in training["versions"].items()
+    ):
+        raise SystemExit("Версии зависимостей отличаются от окружения обучения.")
+    raw = MODEL_PATH.read_bytes()
+    model_sha = hashlib.sha256(raw).hexdigest()
+    if model_sha != training["model_sha256"]:
+        raise SystemExit("SHA-256 активной модели не совпадает с отчётом обучения.")
+    bundle = joblib.load(io.BytesIO(raw))
+    if (bundle["config"] != training["config"]
+            or bundle["config"].get("family") != "ridge_structure"
+            or bundle["config"].get("variant") != SELECTED
+            or bundle["cutoffs"] != EXPECTED_CUTOFFS
+            or bundle["data_revision"] != REVISION
+            or bundle["train_id_sha256"] != selection["train_id_sha256"]):
+        raise SystemExit("Содержимое активной модели не совпадает с отчётом обучения.")
+
+    rows, dev_hash = load_part("dev")
+    if dev_hash != selection["dev_id_sha256"] or set(rows.level) != set(LABELS):
+        raise SystemExit("Размеченная dev не совпадает с исследованием или содержит не все уровни.")
+    thresholds = [4, 6, 12, 22, 30]  # Fixed earlier on this same dev; descriptive baseline only.
+    predictions = predict(rows.text, {SELECTED: bundle}, thresholds, rows.id)
+    now = datetime.now(timezone.utc)
+    output = RUNS / f"monitor/selected-ridge/{now:%Y%m%dT%H%M%S%fZ}"
+    history = sorted(output.parent.glob("*/metrics.json"))
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    worktree_dirty = bool(subprocess.check_output(
+        ["git", "status", "--porcelain", "--untracked-files=normal"], cwd=ROOT))
+    code_hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+                   for name in ("evaluate.py", "cefr.py", "experiment_ridge_accuracy.py",
+                                "train_selected_ridge.py", "train.py")}
+    report = {
+        "created_at": now.isoformat(), "project_revision": revision,
+        "project_worktree_dirty": worktree_dirty, "code_sha256": code_hashes,
+        "python": sys.version.split()[0], "versions": training["versions"],
+        "split": "dev", "independent_evaluation": False,
+        "limitation": "CEFR-SP dev was inspected during model selection; document independence is unverified.",
+        "selected": SELECTED, "model_sha256": model_sha, "model_config": bundle["config"],
+        "model_cutoffs": bundle["cutoffs"], "model_trained_at": training["created_at"],
+        "training_report_sha256": hashlib.sha256(OUTPUT_REPORT.read_bytes()).hexdigest(),
+        "selection_report_sha256": hashlib.sha256(SELECTION_REPORT.read_bytes()).hexdigest(),
+        "data_revision": REVISION, "train_id_sha256": training["train_id_sha256"],
+        "id_sha256": dev_hash, "length_baseline_thresholds": thresholds,
+        "length_baseline_limitation": "Thresholds were previously selected on this same dev.",
+        "n": len(rows), "levels": LEVELS, "metrics": summarize(rows, predictions),
+    }
+    if history:
+        previous = json.loads(history[-1].read_text(encoding="utf-8"))
+        report["monitor"] = monitor(report, previous)
+        report["monitor"]["previous_report"] = str(history[-1].relative_to(ROOT))
+    output.mkdir(parents=True, exist_ok=False)
+    pd.DataFrame({"id": rows.id, "reference": rows.level,
+                  **predictions}).to_csv(output / "predictions.csv", index=False)
+    (output / "metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    result = report["metrics"]["all"][SELECTED]
+    print(f"Previously reviewed dev, n={len(rows)}; independent evaluation: no")
+    print(f"{SELECTED}: Accuracy={result['accuracy']:.4f}, MAE={result['mae']:.4f}, "
+          f"Macro-F1={result['macro_f1']:.4f}, errors >= 2: {result['large_error_rate']:.2%}")
+    if "monitor" in report:
+        print(f"Review needed: {report['monitor']['review_needed']}")
+    print(output)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--test", action="store_true", help="Однократная итоговая проверка на test")
     args = parser.parse_args()
+    if MODEL_PATH.is_file() and joblib.load(MODEL_PATH).get("config", {}).get("family") == "ridge_structure":
+        if args.test:
+            raise SystemExit("Выбранный Ridge нельзя оценивать на уже просмотренном test.")
+        evaluate_selected_ridge()
+        return
     split = "test" if args.test else "dev"
     training = json.loads((RUNS / "dev.json").read_text(encoding="utf-8"))
     ridge_path = RUNS / "ridge-candidate.json"

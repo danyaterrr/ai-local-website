@@ -1,12 +1,27 @@
 """Общий прогноз для обучения и двух режимов приложения."""
 
 from pathlib import Path
+import re
 
 import numpy as np
 from scipy.sparse import hstack
 
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 MODEL_PATH = Path(__file__).resolve().parent / "models/local/cefr.joblib"
+STRUCTURE_WORDS = re.compile(r"\w+", re.UNICODE)
+
+
+def structural_features(sentences):
+    """Seven features used by the frozen ridge_structure_1.7_5.3 experiment."""
+    values = []
+    for sentence in sentences:
+        words = STRUCTURE_WORDS.findall(sentence)
+        count = len(words)
+        values.append([np.log1p(count), sum(map(len, words)) / max(count, 1),
+                       len({word.casefold() for word in words}) / max(count, 1),
+                       sentence.count(","), sentence.count(";"), sentence.count(":"),
+                       sum(char.isdigit() for char in sentence)])
+    return np.asarray(values, dtype=float).reshape(-1, 7)
 
 
 def predict_levels(classifiers, features):
@@ -24,7 +39,16 @@ def predict_levels(classifiers, features):
 
 def predict_bundle(bundle, sentences):
     """Use the same fitted model for one sentence or a sequence of sentences."""
-    if bundle["config"]["family"] == "ridge":
+    family = bundle["config"]["family"]
+    if family == "ridge_structure":
+        features = hstack([
+            bundle["word"].transform(sentences),
+            bundle["char"].transform(sentences),
+            0.25 * bundle["scaler"].transform(structural_features(sentences)),
+        ], format="csr")
+        raw = bundle["model"].predict(features)
+        return np.searchsorted(bundle["cutoffs"], raw, side="right") + 1
+    if family == "ridge":
         features = hstack([
             bundle["word_tfidf"].transform(sentences),
             bundle["char_tfidf"].transform(sentences),
