@@ -12,17 +12,17 @@ from importlib.metadata import version
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.metrics import confusion_matrix, f1_score
+from sklearn.metrics import cohen_kappa_score, confusion_matrix, f1_score
 from threadpoolctl import threadpool_limits
 
-from cefr import LEVELS, MODEL_PATH, predict_levels
+from cefr import LEVELS, MODEL_PATH, predict_bundle
 from train import ID_HASH, REVISION, ROOT, WORDS, load_data
 
 RUNS = ROOT / "runs/local"
 LABELS = np.arange(1, len(LEVELS) + 1)
 
 
-def load_models(report):
+def load_models(report, ridge_report=None):
     if report["id_sha256"] != ID_HASH or report["revision"] != REVISION:
         raise SystemExit("Отчёт обучения относится к другой версии данных.")
     if report["python"] != sys.version.split()[0] or any(
@@ -35,8 +35,16 @@ def load_models(report):
     if selected["config"] != report["selected"] or selected["sha256"] != report["model_sha256"]:
         raise SystemExit("Выбранная модель не совпадает с отчётом обучения.")
     models = {}
+    ridge_active = (ridge_report is not None and ridge_report.get("activated")
+                    and hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()
+                    == ridge_report["candidate_sha256"])
     for family, metadata in report["winners"].items():
-        path = MODEL_PATH if family == report["selected"]["family"] else MODEL_PATH.with_name("comparison.joblib")
+        if family != report["selected"]["family"]:
+            path = MODEL_PATH.with_name("comparison.joblib")
+        elif ridge_active:
+            path = MODEL_PATH.with_name("cefr-before-ridge.joblib")
+        else:
+            path = MODEL_PATH
         raw = path.read_bytes()
         if hashlib.sha256(raw).hexdigest() != metadata["sha256"]:
             raise SystemExit(f"Контрольная сумма {path.name} не совпадает с отчётом обучения.")
@@ -44,7 +52,16 @@ def load_models(report):
         if bundle["config"] != metadata["config"]:
             raise SystemExit(f"Настройки {path.name} не совпадают с отчётом обучения.")
         models[family] = bundle
-    return models
+    if ridge_active:
+        if (ridge_report["data_revision"] != REVISION or ridge_report["id_sha256"] != ID_HASH
+                or ridge_report.get("test_used") is not False):
+            raise SystemExit("Отчёт Ridge относится к другой версии данных или использует test.")
+        raw = MODEL_PATH.read_bytes()
+        bundle = joblib.load(io.BytesIO(raw))
+        if bundle["config"]["family"] != "ridge" or bundle["id_sha256"] != ID_HASH:
+            raise SystemExit("Настройки Ridge не совпадают с отчётом.")
+        models["ridge"] = bundle
+    return models, ridge_active
 
 
 def predict(texts, models, thresholds, ids):
@@ -52,8 +69,7 @@ def predict(texts, models, thresholds, ids):
     predictions = {"length": 1 + np.searchsorted(thresholds, lengths, side="left")}
     with threadpool_limits(limits=1):
         for family, bundle in models.items():
-            features = bundle["tfidf"].transform(texts)
-            predictions[family], _ = predict_levels(bundle["classifiers"], features)
+            predictions[family] = predict_bundle(bundle, texts)
     for family, values in predictions.items():
         if len(values) != len(texts):
             raise ValueError(f"{family}: неполный прогон или прогноз вне шкалы CEFR")
@@ -77,6 +93,8 @@ def metrics(truth, predicted):
         "accuracy": float(np.mean(errors == 0)),
         "mae": float(np.abs(errors).mean()),
         "macro_f1": float(f1_score(truth, predicted, labels=present, average="macro", zero_division=0)),
+        "qwk": float(cohen_kappa_score(truth, predicted, labels=LABELS, weights="quadratic"))
+        if len(present) > 1 or len(np.unique(predicted)) > 1 else None,
         "large_error_rate": float(np.mean(np.abs(errors) >= 2)),
         "under_by_2_or_more": int(np.sum(errors <= -2)),
         "over_by_2_or_more": int(np.sum(errors >= 2)),
@@ -151,8 +169,12 @@ def main():
     args = parser.parse_args()
     split = "test" if args.test else "dev"
     training = json.loads((RUNS / "dev.json").read_text(encoding="utf-8"))
-    models = load_models(training)
-    selected = training["selected"]["family"]
+    ridge_path = RUNS / "ridge-candidate.json"
+    ridge_report = json.loads(ridge_path.read_text(encoding="utf-8")) if ridge_path.exists() else None
+    models, ridge_active = load_models(training, ridge_report)
+    selected = "ridge" if ridge_active else training["selected"]["family"]
+    if args.test and ridge_active:
+        raise SystemExit("Ridge-кандидат проверяется только на dev; для итоговой оценки нужен новый независимый набор.")
     thresholds = training["length_baseline_dev"]["thresholds"]
     now = datetime.now(timezone.utc)
     output = RUNS / ("test" if args.test else f"monitor/{now:%Y%m%dT%H%M%S%fZ}")
@@ -167,6 +189,8 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     # Фиксируем настройки до первого прогноза. После начала прогона сохраняем и ошибки.
     (output / "training.json").write_text(json.dumps(training, indent=2), encoding="utf-8")
+    if ridge_active:
+        (output / "ridge-candidate.json").write_text(json.dumps(ridge_report, indent=2), encoding="utf-8")
     try:
         predictions = predict(rows.text, models, thresholds, rows.id)
     except Exception as error:
@@ -175,7 +199,8 @@ def main():
     pd.DataFrame({"id": rows.id, **predictions}).to_csv(output / "predictions.csv", index=False)
     report = {
         "created_at": now.isoformat(), "project_revision": revision, "split": split, "selected": selected,
-        "model_sha256": training["model_sha256"], "id_sha256": ID_HASH,
+        "model_sha256": ridge_report["candidate_sha256"] if ridge_active else training["model_sha256"],
+        "id_sha256": ID_HASH,
         "levels": LEVELS, "metrics": summarize(rows, predictions),
     }
     overall = report["metrics"]["all"]

@@ -12,7 +12,7 @@ import pysbd
 import streamlit as st
 from lingua import Language, LanguageDetectorBuilder
 
-from cefr import LEVELS, MODEL_PATH, predict_levels
+from cefr import LEVELS, MODEL_PATH, predict_bundle
 
 SENTENCE = "Предложение"
 TEXT = "Текст"
@@ -81,11 +81,9 @@ def assess(text, mode, confirmed=False):
     try:
         info = MODEL_PATH.stat()
         model = load_model((info.st_mtime_ns, info.st_size))
+        predictions = predict_bundle(model, sentences)
         rows = []
-        for sentence in sentences:
-            features = model["tfidf"].transform([sentence])
-            prediction, _ = predict_levels(model["classifiers"], features)
-            level = prediction[0]
+        for sentence, level in zip(sentences, predictions, strict=True):
             if level not in range(1, len(LEVELS) + 1):
                 raise ValueError("Invalid CEFR level")
             rows.append((sentence, LEVELS[int(level) - 1]))
