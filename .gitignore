@@ -1,4 +1,6 @@
 # Локальные настройки и секреты
+.venv/
+__pycache__/
 .env
 .env.*
 !.env.example

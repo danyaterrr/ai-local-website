@@ -1,0 +1,199 @@
+"""Проверка зафиксированных моделей и мониторинг на размеченных предложениях."""
+
+import argparse
+import hashlib
+import io
+import json
+import subprocess
+import sys
+from datetime import datetime, timezone
+from importlib.metadata import version
+
+import joblib
+import numpy as np
+import pandas as pd
+from sklearn.metrics import confusion_matrix, f1_score
+from threadpoolctl import threadpool_limits
+
+from cefr import LEVELS, MODEL_PATH, predict_levels
+from train import ID_HASH, REVISION, ROOT, WORDS, load_data
+
+RUNS = ROOT / "runs/local"
+LABELS = np.arange(1, len(LEVELS) + 1)
+
+
+def load_models(report):
+    if report["id_sha256"] != ID_HASH or report["revision"] != REVISION:
+        raise SystemExit("Отчёт обучения относится к другой версии данных.")
+    if report["python"] != sys.version.split()[0] or any(
+        version(pkg) != value for pkg, value in report["versions"].items()
+    ):
+        raise SystemExit("Версии зависимостей отличаются от окружения обучения.")
+    if set(report["winners"]) != {"multiclass", "ordinal"}:
+        raise SystemExit("Для сравнения нужны обе регрессии.")
+    selected = report["winners"][report["selected"]["family"]]
+    if selected["config"] != report["selected"] or selected["sha256"] != report["model_sha256"]:
+        raise SystemExit("Выбранная модель не совпадает с отчётом обучения.")
+    models = {}
+    for family, metadata in report["winners"].items():
+        path = MODEL_PATH if family == report["selected"]["family"] else MODEL_PATH.with_name("comparison.joblib")
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != metadata["sha256"]:
+            raise SystemExit(f"Контрольная сумма {path.name} не совпадает с отчётом обучения.")
+        bundle = joblib.load(io.BytesIO(raw))
+        if bundle["config"] != metadata["config"]:
+            raise SystemExit(f"Настройки {path.name} не совпадают с отчётом обучения.")
+        models[family] = bundle
+    return models
+
+
+def predict(texts, models, thresholds, ids):
+    lengths = [len(WORDS.findall(text)) for text in texts]
+    predictions = {"length": 1 + np.searchsorted(thresholds, lengths, side="left")}
+    with threadpool_limits(limits=1):
+        for family, bundle in models.items():
+            features = bundle["tfidf"].transform(texts)
+            predictions[family], _ = predict_levels(bundle["classifiers"], features)
+    for family, values in predictions.items():
+        if len(values) != len(texts):
+            raise ValueError(f"{family}: неполный прогон или прогноз вне шкалы CEFR")
+        invalid = np.flatnonzero(~np.isin(values, LABELS))
+        if invalid.size:
+            raise ValueError(f"{family}: прогноз вне шкалы CEFR для {ids.iloc[invalid[0]]}")
+    return predictions
+
+
+def metrics(truth, predicted):
+    errors = predicted - truth
+    present = np.unique(truth)
+    by_level = {}
+    for number in present:
+        group = errors[truth == number]
+        by_level[LEVELS[number - 1]] = {
+            "n": len(group), "recall": float(np.mean(group == 0)), "mae": float(np.abs(group).mean())
+        }
+    return {
+        "n": len(truth),
+        "accuracy": float(np.mean(errors == 0)),
+        "mae": float(np.abs(errors).mean()),
+        "macro_f1": float(f1_score(truth, predicted, labels=present, average="macro", zero_division=0)),
+        "large_error_rate": float(np.mean(np.abs(errors) >= 2)),
+        "under_by_2_or_more": int(np.sum(errors <= -2)),
+        "over_by_2_or_more": int(np.sum(errors >= 2)),
+        "matrix": confusion_matrix(truth, predicted, labels=LABELS).tolist(),
+        "by_level": by_level,
+    }
+
+
+def summarize(rows, predictions):
+    groups = {
+        "all": np.ones(len(rows), dtype=bool),
+        "SCoRE": rows.source.to_numpy() == "SCoRE",
+        "Wiki-Auto": rows.source.to_numpy() == "Wiki-Auto",
+        "agreement": rows.agreement.to_numpy(),
+        "disagreement": ~rows.agreement.to_numpy(),
+    }
+    truth = rows.level.to_numpy()
+    return {
+        group: {name: metrics(truth[mask], values[mask]) for name, values in predictions.items()}
+        for group, mask in groups.items() if mask.any()
+    }
+
+
+def acceptance(model, baseline):
+    return {
+        "accuracy_at_least_0.60": model["accuracy"] >= 0.60,
+        "mae_at_most_0.60": model["mae"] <= 0.60,
+        "large_error_rate_at_most_0.05": model["large_error_rate"] <= 0.05,
+        "accuracy_above_length": model["accuracy"] > baseline["accuracy"],
+        "mae_at_most_length": model["mae"] <= baseline["mae"],
+    }
+
+
+def compare_pair(rows, predictions):
+    """Пара Wiki-Auto, зафиксированная до выбора модели."""
+    examples = []
+    for number in (29, 232):
+        row_id = f"{REVISION}\tCEFR-SP/Wiki-Auto/CEFR-SP_Wikiauto_test.txt\t{number}"
+        index = rows.index[rows.id == row_id].item()
+        examples.append({
+            "id": row_id,
+            "words": len(WORDS.findall(rows.at[index, "text"])),
+            "reference": LEVELS[rows.at[index, "level"] - 1],
+            "predictions": {name: LEVELS[values[index] - 1] for name, values in predictions.items()},
+        })
+    return examples
+
+
+def monitor(current, previous):
+    if previous["id_sha256"] != current["id_sha256"] or previous["split"] != "dev":
+        raise SystemExit("Для мониторинга нужны одинаковые данные dev.")
+    before = previous["metrics"]["all"][previous["selected"]]
+    after = current["metrics"]["all"][current["selected"]]
+    delta = {key: after[key] - before[key] for key in ("accuracy", "mae", "macro_f1", "large_error_rate")}
+    recall_delta = {
+        level: stats["recall"] - before["by_level"][level]["recall"]
+        for level, stats in after["by_level"].items()
+    }
+    return {
+        "previous_model_sha256": previous["model_sha256"],
+        "delta": delta,
+        "recall_delta": recall_delta,
+        "review_needed": delta["mae"] > 0 or delta["macro_f1"] < 0
+        or delta["accuracy"] < 0 or delta["large_error_rate"] > 0
+        or any(change < 0 for change in recall_delta.values()),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--test", action="store_true", help="Однократная итоговая проверка на test")
+    args = parser.parse_args()
+    split = "test" if args.test else "dev"
+    training = json.loads((RUNS / "dev.json").read_text(encoding="utf-8"))
+    models = load_models(training)
+    selected = training["selected"]["family"]
+    thresholds = training["length_baseline_dev"]["thresholds"]
+    now = datetime.now(timezone.utc)
+    output = RUNS / ("test" if args.test else f"monitor/{now:%Y%m%dT%H%M%S%fZ}")
+    if args.test and output.exists():
+        raise SystemExit("Контрольный прогон уже зафиксирован в runs/local/test.")
+    rows = load_data(include_test=args.test)[split]
+    if len(thresholds) != 5 or sorted(set(thresholds)) != thresholds or any(
+        t not in range(4, 31, 2) for t in thresholds
+    ):
+        raise SystemExit("Пороги длины не соответствуют протоколу.")
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
+    output.mkdir(parents=True, exist_ok=False)
+    # Фиксируем настройки до первого прогноза. После начала прогона сохраняем и ошибки.
+    (output / "training.json").write_text(json.dumps(training, indent=2), encoding="utf-8")
+    try:
+        predictions = predict(rows.text, models, thresholds, rows.id)
+    except Exception as error:
+        (output / "failure.txt").write_text(str(error), encoding="utf-8")
+        raise
+    pd.DataFrame({"id": rows.id, **predictions}).to_csv(output / "predictions.csv", index=False)
+    report = {
+        "created_at": now.isoformat(), "project_revision": revision, "split": split, "selected": selected,
+        "model_sha256": training["model_sha256"], "id_sha256": ID_HASH,
+        "levels": LEVELS, "metrics": summarize(rows, predictions),
+    }
+    overall = report["metrics"]["all"]
+    if args.test:
+        report["acceptance"] = acceptance(overall[selected], overall["length"])
+        report["length_pair"] = compare_pair(rows, predictions)
+    else:
+        history = sorted(output.parent.glob("*/metrics.json"))
+        if history:
+            previous = json.loads(history[-1].read_text(encoding="utf-8"))
+            report["monitor"] = monitor(report, previous)
+    (output / "metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    for name, m in overall.items():
+        print(f"{split} {name}: Accuracy={m['accuracy']:.4f}, MAE={m['mae']:.4f}, "
+              f"Macro-F1={m['macro_f1']:.4f}, errors >= 2: {m['large_error_rate']:.2%}")
+    print(report.get("monitor", report.get("acceptance", "")))
+    print(output)
+
+
+if __name__ == "__main__":
+    main()
