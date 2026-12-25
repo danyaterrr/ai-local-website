@@ -7,3 +7,4 @@ joblib==1.6.0
 threadpoolctl==3.5.0
 lingua-language-detector==2.2.0
 pysbd==0.3.4
+openpyxl==3.1.5

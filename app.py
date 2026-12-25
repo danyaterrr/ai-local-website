@@ -112,6 +112,10 @@ def show_results(rows):
 def main():
     st.set_page_config(page_title="Сложность английского текста", page_icon="📖")
     st.title("Сложность английского текста")
+    st.info(
+        "Пилотная модель может ошибаться, особенно на крайних уровнях A1 и C2. "
+        "Проверяйте подсказки самостоятельно."
+    )
     mode = st.radio("Режим", [SENTENCE, TEXT], horizontal=True)
     label = "Английское предложение" if mode == SENTENCE else "Английский текст"
     text = st.text_area(label, key="input", placeholder="I left my notebook on the bus yesterday.")
