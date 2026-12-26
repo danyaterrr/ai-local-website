@@ -18,6 +18,7 @@ from lingua import Language, LanguageDetectorBuilder
 from wordfreq import zipf_frequency
 
 from cefr import JOINT_PATH as MODEL_PATH, LEVELS, predict_bundle
+from joint_features import predict as predict_joint
 
 SENTENCE = "Предложение"
 TEXT = "Текст"
@@ -161,12 +162,19 @@ def assess(text, mode, confirmed=False):
         info = MODEL_PATH.stat()
         model = load_model((MODEL_PATH.name, info.st_mtime_ns, info.st_size))
         version = f"{model['config']['variant']}:{info.st_mtime_ns}:{info.st_size}"
-        predictions = predict_bundle(model, sentences)
+        if "threshold_models" in model:
+            labels, ranges = predict_joint(model, sentences, with_details=True)
+            predictions = ranges if mode == SENTENCE else [(level, level) for level in labels]
+        else:
+            predictions = [(level, level) for level in predict_bundle(model, sentences)]
         rows = []
-        for sentence, level in zip(sentences, predictions, strict=True):
-            if level not in range(1, len(LEVELS) + 1):
+        for sentence, (low, high) in zip(sentences, predictions, strict=True):
+            if low not in range(1, 7) or high not in (low, low + 1) or high > 6:
                 raise ValueError("Invalid CEFR level")
-            rows.append((sentence, LEVELS[int(level) - 1]))
+            level = LEVELS[int(low) - 1]
+            if high != low:
+                level += "–" + LEVELS[int(high) - 1]
+            rows.append((sentence, level))
         status = "success"
         return rows, None, False
     except Exception as error:
@@ -179,10 +187,17 @@ def assess(text, mode, confirmed=False):
 
 
 def text_level(rows):
-    """Median of numbered sentence predictions, preserving both middle levels."""
+    """Close adjacent counts affect the final summary, never sentence labels."""
     numbers = sorted(LEVELS.index(level) for _, level in rows)
     if not numbers:
         raise ValueError("Empty result")
+    counts = Counter(numbers)
+    best = sorted(range(6), key=lambda k: (-counts[k], k))[:2]
+    low, high = sorted(best)
+    if (high == low + 1 and counts[low] and counts[high]
+            and abs(counts[low] - counts[high]) / len(numbers) <= .10 + 1e-12
+            and (counts[low] + counts[high]) / len(numbers) >= .5):
+        return f"{LEVELS[low]}–{LEVELS[high]}"
     left = LEVELS[numbers[(len(numbers) - 1) // 2]]
     right = LEVELS[numbers[len(numbers) // 2]]
     return left if left == right else f"{left}–{right}"
@@ -248,13 +263,17 @@ def show_results(rows, mode):
     st.markdown(
         f'<div class="result-card"><div class="result-copy">'
         f'<span class="result-kicker">ВАШ РЕЗУЛЬТАТ · CEFR</span>'
-        f'<h2>{heading}</h2><p>Используйте оценку как подсказку при выборе материала для группы.</p>'
+        f'<h2>{heading}</h2><p>Оценка поможет понять сложность английского материала.</p>'
         f'</div><div class="result-level" aria-label="Уровень {level}">{level}</div></div>',
         unsafe_allow_html=True,
     )
+    if "–" in level:
+        st.caption("Диапазон отражает неоднозначность итоговой оценки.")
     if mode == SENTENCE:
         return
-    st.caption("Медиана прогнозов отдельных предложений; как самостоятельная оценка CEFR всего текста пока не проверена.")
+    st.caption("Сводка по уровням предложений. При близком числе двух соседних уровней "
+               "показывается диапазон, в остальных случаях — медиана. "
+               "Как самостоятельная оценка CEFR всего текста пока не проверена.")
     st.subheader("Предполагаемые уровни предложений")
     st.dataframe(pd.DataFrame(rows, columns=["Предложение", "Предполагаемый уровень"]),
                  hide_index=True, width="stretch")
@@ -274,10 +293,10 @@ def main():
         '<div class="masthead"><div class="brand-mark" aria-label="Лист">Aa</div>'
         '<div class="brand-name">ЛИСТ <span>·</span> ЯЗЫКОВАЯ МАСТЕРСКАЯ</div>'
         '<div class="masthead-note">ЧТЕНИЕ / CEFR A1—C2</div></div>'
-        '<div class="hero"><p class="hero-overline">ПОМОЩНИК ПРЕПОДАВАТЕЛЯ</p>'
+        '<div class="hero"><p class="hero-overline">СЛОЖНОСТЬ АНГЛИЙСКОГО ЯЗЫКА</p>'
         '<h1>У текста есть<br><em>свой уровень.</em></h1>'
         '<p class="hero-copy">Оцените английское предложение или отрывок, '
-        'чтобы выбрать материал для занятия.</p></div>'
+        'и узнайте его предполагаемую сложность.</p></div>'
         '<div class="hero-rule"><span>01 &nbsp; Введите текст</span>'
         '<span>02 &nbsp; Посмотрите оценку</span>'
         '<span>03 &nbsp; Вернитесь к истории</span></div>',
@@ -293,7 +312,7 @@ def main():
                        else "I left my notebook on the bus yesterday. I called the driver.")
         text = st.text_area(label, key="input", placeholder=placeholder, height=160)
         st.caption("Модель даёт ориентир, особенно на крайних уровнях A1 и C2. "
-                   "Проверьте пригодность текста для своей группы.")
+                   "Используйте результат как ориентир при чтении и изучении языка.")
     current = (mode, text)
     state = st.session_state
     if state.get("request") != current:

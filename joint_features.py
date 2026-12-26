@@ -5,6 +5,7 @@ from functools import lru_cache
 
 import numpy as np
 from scipy.sparse import hstack
+from scipy.special import expit
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import StandardScaler
 
@@ -123,7 +124,29 @@ def decode(bundle, x):
     return np.searchsorted(bundle["cutoffs"], raw, side="right") + 1
 
 
-def predict(bundle, texts):
+def boundary_ranges(logits, cutoffs, max_gap=0.10):
+    """Display adjacent near-ties without changing the model's single-label rule."""
+    logits = np.asarray(logits, dtype=float)
+    if logits.ndim != 2 or logits.shape[1] != 5 or not np.isfinite(logits).all():
+        raise ValueError("Invalid ordinal logits")
+    adjusted = logits - np.asarray(cutoffs)
+    levels = 1 + (adjusted > 0).sum(axis=1)
+    cumulative = np.sort(expit(adjusted), axis=1)[:, ::-1]
+    probabilities = -np.diff(np.column_stack([
+        np.ones(len(logits)), cumulative, np.zeros(len(logits))]), axis=1)
+    result = []
+    for level, scores in zip(levels, probabilities, strict=True):
+        best = np.argsort(-scores, kind="stable")[:2]
+        low, high = sorted(best + 1)
+        # Require a meaningful adjacent pair containing the original decision.
+        near = (high == low + 1 and level in (low, high)
+                and abs(scores[best[0]] - scores[best[1]]) <= max_gap + 1e-12
+                and scores[best].sum() >= .5 - 1e-12)
+        result.append((int(low), int(high)) if near else (int(level), int(level)))
+    return result
+
+
+def predict(bundle, texts, with_ranges=False, with_details=False):
     texts = list(texts)
     x = transform(bundle, texts)
     if "encoder" in bundle:
@@ -131,4 +154,10 @@ def predict(bundle, texts):
         if isinstance(bundle["encoder"], dict):
             bundle["encoder"] = restore(bundle["encoder"])
         x = hstack([x, encode(bundle["encoder"], texts)], format="csr")
+    if with_ranges or with_details:
+        logits = np.column_stack([m.decision_function(x) for m in bundle["threshold_models"]])
+        ranges = boundary_ranges(logits, bundle["logit_cutoffs"])
+        if with_details:
+            return 1 + (logits > bundle["logit_cutoffs"]).sum(axis=1), ranges
+        return ranges
     return decode(bundle, x)

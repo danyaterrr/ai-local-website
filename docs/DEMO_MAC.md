@@ -3,6 +3,12 @@
 Подготовьте `.venv` с `requirements-joint.txt` по [README](../README.md#локальный-запуск) и проверьте, что файл `models/local/joint.joblib` есть на этом Mac. Обычный запуск из корня проекта использует только совместную модель:
 
 ```bash
+bash start.sh
+```
+
+Команда ниже показывает развёрнутый вариант запуска:
+
+```bash
 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -m streamlit run app.py \
   --server.headless true --server.address 127.0.0.1 --server.port 8501 \
   --browser.gatherUsageStats false
