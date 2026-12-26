@@ -18,7 +18,7 @@ from sklearn.neighbors import radius_neighbors_graph
 from threadpoolctl import threadpool_limits
 
 from cefr import MODEL_PATH, predict_levels
-from train import load_data, score
+from scripts.train import load_data, score
 
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "data/private/bostanci-a1-a2/CEFRLevel_clean.csv"

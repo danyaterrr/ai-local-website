@@ -14,9 +14,9 @@ from sklearn.linear_model import LogisticRegression, Ridge
 from threadpoolctl import threadpool_limits
 
 from cefr import JOINT_PATH as MODEL, predict_bundle
-from evaluate import metrics
+from scripts.evaluate import metrics
 from research.experiment_ridge_accuracy import fit_variant
-from joint_data import OUT, digest_ids, load_split, sha
+from scripts.joint_data import OUT, digest_ids, load_split, sha
 from joint_features import decode, fit_features, transform
 from joint_encoder import (REVISION as ENCODER_REVISION, load_cache, vector_digest,
                            verify_against_encoder)
@@ -187,7 +187,7 @@ def embeddings(data):
 def ensure_cv_cache(cv, vectors):
     if cv.get("encoder_cache_sha256") != vector_digest(vectors):
         raise ValueError("CV report has a different or unverifiable MiniLM cache; "
-                         "rerun `python train_joint.py cv`")
+                         "rerun `python -m scripts.train_joint cv`")
 
 
 def select():

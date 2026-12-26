@@ -17,7 +17,7 @@ from sklearn.model_selection import StratifiedKFold
 from threadpoolctl import threadpool_limits
 
 from research.experiment_ridge_boundaries import fit_predict, metrics
-from train import CORPUS, EXCLUSIONS, REVISION, ROOT
+from scripts.train import CORPUS, EXCLUSIONS, REVISION, ROOT
 
 SEED = 42
 BASE = (1.5, 2.5, 3.5, 4.5, 5.5)

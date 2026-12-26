@@ -11,7 +11,7 @@ from sklearn.metrics import accuracy_score, cohen_kappa_score, f1_score, mean_ab
 from threadpoolctl import threadpool_limits
 
 from cefr import predict_levels
-from train import ROOT, WORDS, load_data
+from scripts.train import ROOT, WORDS, load_data
 
 
 def main():

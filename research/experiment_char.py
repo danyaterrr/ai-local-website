@@ -11,7 +11,7 @@ from sklearn.metrics import accuracy_score, f1_score, mean_absolute_error, recal
 from threadpoolctl import threadpool_limits
 
 from cefr import predict_levels
-from train import ROOT, load_data
+from scripts.train import ROOT, load_data
 
 
 def main():

@@ -14,7 +14,7 @@
 
 SCoRE указан как CC BY-NC-SA 4.0, Wiki-Auto — CC BY-SA 3.0. Для источников ReadMe++ условия различаются: Wikipedia и Wikibooks — CC BY-SA, VATEX — CC BY 4.0, DailyDialog и Financial PhraseBank — CC BY-NC-SA 4.0 и 3.0; исходный Flickr30k Entities ограничивает использование исследованием и образованием. Сам ReadMe++ предназначен для личных, исследовательских и некоммерческих целей. Локальное исследование не даёт автоматического права распространять тексты или обученный файл; [разбор условий](JOINT_CEFR_REVIEW.md) и [аудит источников](ML_EVALUATION.md#какие-источники-вошли) содержат ссылки на первоисточники.
 
-**Разбиение.** В `joint_data.py` предложения объединяются в группы по близости словарных множеств по Жаккару ≥ 0,85. Найдены 428 близких пар, 56 точных повторов и 7 418 групп; в 168 группах уровни различаются. Между корпусами таких общих групп нет. CEFR-SP делится через `StratifiedGroupKFold` с seed 26012; один из пяти фолдов отложен, остальные делятся на три фолда подбора. В ReadMe++ поддомены не дробятся: на отложенный контроль попали Image Captions, History и Mathematics. После разбиения отдельно проверяется, что группы, одинаковые нормализованные строки и непустые абзацы не пересекают части. SHA-256 `runs/local/joint/groups.csv`: `f3c1415e25c05af15c863d6c26e721af59e80dac4f23d5189780926177680e36`.
+**Разбиение.** В `scripts/joint_data.py` предложения объединяются в группы по близости словарных множеств по Жаккару ≥ 0,85. Найдены 428 близких пар, 56 точных повторов и 7 418 групп; в 168 группах уровни различаются. Между корпусами таких общих групп нет. CEFR-SP делится через `StratifiedGroupKFold` с seed 26012; один из пяти фолдов отложен, остальные делятся на три фолда подбора. В ReadMe++ поддомены не дробятся: на отложенный контроль попали Image Captions, History и Mathematics. После разбиения отдельно проверяется, что группы, одинаковые нормализованные строки и непустые абзацы не пересекают части. SHA-256 `runs/local/joint/groups.csv`: `f3c1415e25c05af15c863d6c26e721af59e80dac4f23d5189780926177680e36`.
 
 | Корпус | Подбор | Отложенные группы |
 | --- | ---: | ---: |
@@ -75,17 +75,17 @@ git clone https://github.com/yukiar/CEFR-SP.git data/private/cefr-sp
 git -C data/private/cefr-sp checkout --detach 2ba4a5005fbff68ab0f863891cf977c50fdcda29
 git clone https://github.com/tareknaous/readme.git data/private/readmepp
 git -C data/private/readmepp checkout --detach b7b6d0808ad2e12c77867a0563ba7b229cbaf911
-python joint_data.py
+python -m scripts.joint_data
 python joint_encoder.py
-python train_joint.py cv
-python train_joint.py fit
-python train_joint.py holdout
+python -m scripts.train_joint cv
+python -m scripts.train_joint fit
+python -m scripts.train_joint holdout
 python -m unittest discover -s tests -v
 python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-Первое получение MiniLM требует сети или заранее заполненного кэша. Для запуска приложения достаточно зависимостей и подготовленного `models/local/joint.joblib` (около 83 МиБ); прогноз выполняется локально. `evaluate.py` относится к прежнему Ridge. Шаг `holdout` повторно оценивает уже изученные отложенные группы и сверяет хеши; это не новая независимая оценка.
+Первое получение MiniLM требует сети или заранее заполненного кэша. Для запуска приложения достаточно зависимостей и подготовленного `models/local/joint.joblib` (около 83 МиБ); прогноз выполняется локально. `scripts/evaluate.py` относится к прежнему Ridge. Шаг `holdout` повторно оценивает уже изученные отложенные группы и сверяет хеши; это не новая независимая оценка.
 
-Кэш `runs/local/joint/normalized-encoder.npz` проверяется по порядку ID, нормализованному тексту, версии MiniLM и хешу всех векторов. Отчёт `cv.json` привязан к нему, а `fit` сравнивает все обучающие векторы с энкодером, который попадает в модель. Если старый или повреждённый кэш отклонён, повторяются `python joint_encoder.py`, `python train_joint.py cv` и `python train_joint.py fit`.
+Кэш `runs/local/joint/normalized-encoder.npz` проверяется по порядку ID, нормализованному тексту, версии MiniLM и хешу всех векторов. Отчёт `cv.json` привязан к нему, а `fit` сравнивает все обучающие векторы с энкодером, который попадает в модель. Если старый или повреждённый кэш отклонён, повторяются `python joint_encoder.py`, `python -m scripts.train_joint cv` и `python -m scripts.train_joint fit`.
 
-`runs/local/joint/` содержит `freeze.json` (состав и хеши выборок), `cv.json` (подбор), `model.json` (сборка), `holdout.json` (контрольные метрики) и локальные построчные прогнозы. SHA-256 опубликованной сборки модели: `f1e4200458fffd592d747a3e333340f3dbe8031b42f8bfc1c863cafa8b61bd31`. Хеш проверяет целостность этого файла; у эквивалентной повторной сборки он может отличаться. Сравниваются также разбиение, конфигурация, матрицы и прогнозы.
+`runs/local/joint/` содержит `freeze.json` (состав и хеши выборок), `cv.json` (подбор), `model.json` (сборка), `holdout.json` (контрольные метрики) и локальные построчные прогнозы. SHA-256 ранее проверенной сборки модели: `f1e4200458fffd592d747a3e333340f3dbe8031b42f8bfc1c863cafa8b61bd31`. Хеш проверяет целостность этого файла; у эквивалентной повторной сборки он может отличаться. Сравниваются также разбиение, конфигурация, матрицы и прогнозы.

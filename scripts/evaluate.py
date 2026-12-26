@@ -16,7 +16,7 @@ from sklearn.metrics import cohen_kappa_score, confusion_matrix, f1_score
 from threadpoolctl import threadpool_limits
 
 from cefr import LEVELS, MODEL_PATH, predict_bundle
-from train import ID_HASH, REVISION, ROOT, WORDS, load_data
+from scripts.train import ID_HASH, REVISION, ROOT, WORDS, load_data
 
 RUNS = ROOT / "runs/local"
 LABELS = np.arange(1, len(LEVELS) + 1)
@@ -217,8 +217,8 @@ def evaluate_selected_ridge():
     worktree_dirty = bool(subprocess.check_output(
         ["git", "status", "--porcelain", "--untracked-files=normal"], cwd=ROOT))
     code_hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
-                   for name in ("evaluate.py", "cefr.py", "research/experiment_ridge_accuracy.py",
-                                "research/train_selected_ridge.py", "train.py")}
+                   for name in ("scripts/evaluate.py", "cefr.py", "research/experiment_ridge_accuracy.py",
+                                "research/train_selected_ridge.py", "scripts/train.py")}
     report = {
         "created_at": now.isoformat(), "project_revision": revision,
         "project_worktree_dirty": worktree_dirty, "code_sha256": code_hashes,

@@ -13,7 +13,7 @@ from sklearn.linear_model import LogisticRegression
 from threadpoolctl import threadpool_limits
 
 from cefr import MODEL_PATH, predict_levels
-from train import ROOT, load_data
+from scripts.train import ROOT, load_data
 
 
 def normalize(text):
