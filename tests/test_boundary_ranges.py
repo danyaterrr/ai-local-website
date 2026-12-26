@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 import joblib
@@ -38,19 +40,58 @@ class BoundaryRangeTests(unittest.TestCase):
         self.assertEqual(app.text_level(rows), 'A1–A2')
         state = {}
         app.add_history(state, 'One. Two. One.', app.TEXT, rows)
-        with patch.object(app.st, 'session_state', state):
+        self.assertEqual(state['history'][0]['summary'], 'A1–A2')
+        with (patch.object(app.st, 'session_state', state),
+              patch.object(app, 'text_level', return_value='C2')):
             app.reopen_history(state['history'][0])
         self.assertEqual(state['result'][0], rows)
-        with (patch.object(app.st, 'markdown'), patch.object(app.st, 'caption'),
+        self.assertEqual(state['summary'], 'A1–A2')
+        with (patch.object(app.st, 'markdown') as markdown,
+              patch.object(app.st, 'caption'),
               patch.object(app.st, 'subheader'), patch.object(app.st, 'dataframe'),
               patch.object(app.st, 'write'), patch.object(app.st, 'bar_chart') as chart):
-            app.show_results(rows, app.TEXT)
+            app.show_results(rows, app.TEXT, state['summary'])
+        self.assertTrue(any('>A1–A2</div>' in call.args[0]
+                            for call in markdown.call_args_list))
         counts = chart.call_args.args[0]
         self.assertEqual(counts.sum(), 5)
         self.assertEqual(list(counts.index), list(app.LEVELS))
         self.assertEqual(counts['A1'], 2)
         self.assertEqual(counts['A2'], 2)
         self.assertNotIn('A1–A2', counts)
+
+    def test_sentence_range_and_text_row_use_the_same_single_class(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'joint.joblib'
+            path.touch()
+            bundle = {'config': {'variant': 'style_ordinal_0.6'},
+                      'threshold_models': [object()]}
+
+            def predictions(_bundle, sentences, with_details=False):
+                self.assertTrue(with_details)
+                return np.ones(len(sentences), dtype=int), [(1, 2)] * len(sentences)
+
+            with (patch.object(app, 'MODEL_PATH', path),
+                  patch.object(app, 'load_model', return_value=bundle),
+                  patch.object(app, 'predict_joint', side_effect=predictions)):
+                sentence_rows, hint, confirm = app.assess('I am 25 years old.', app.SENTENCE)
+                text_rows, text_hint, text_confirm = app.assess(
+                    'I am 25 years old. I am 25 years old.', app.TEXT)
+
+        self.assertEqual((sentence_rows, hint, confirm),
+                         ([('I am 25 years old.', 'A1–A2')], None, False))
+        self.assertEqual((text_rows, text_hint, text_confirm),
+                         ([('I am 25 years old.', 'A1')] * 2, None, False))
+        state = {}
+        app.add_history(state, 'I am 25 years old.', app.SENTENCE, sentence_rows)
+        self.assertEqual(state['history'][0]['summary'], 'A1–A2')
+        with (patch.object(app.st, 'markdown') as markdown,
+              patch.object(app.st, 'caption') as caption):
+            app.show_results(sentence_rows, app.SENTENCE, state['summary'])
+        self.assertTrue(any('>A1–A2</div>' in call.args[0]
+                            for call in markdown.call_args_list))
+        self.assertTrue(any('исходный класс' in call.args[0]
+                            for call in caption.call_args_list))
 
     @unittest.skipUnless(JOINT_PATH.is_file(), 'Requires local model')
     def test_real_model_keeps_original_decision_and_repeats(self):

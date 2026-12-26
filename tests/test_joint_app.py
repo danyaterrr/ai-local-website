@@ -72,11 +72,32 @@ class JointAssessmentTests(unittest.TestCase):
     def test_default_model_is_joint(self):
         self.assertEqual(app.MODEL_PATH, JOINT_PATH)
 
-    def test_text_median_order_and_repetitions(self):
-        self.assertEqual(app.text_level([("a", "B2")]), "B2")
-        self.assertEqual(app.text_level([("a", "A2"), ("b", "B1"), ("a", "A2")]), "A2")
-        self.assertEqual(app.text_level([("a", "B1"), ("b", "A2")]), "A2–B1")
-        self.assertEqual(app.text_level([("a", "A1"), ("b", "C2")]), "A1–C2")
+    def test_text_summary_ties_gaps_and_repetitions(self):
+        cases = (
+            (("B2",), "B2"),
+            (("A2", "B1", "A2"), "A2"),
+            (("A1", "A1", "A1", "A2", "A2"), "A1"),
+            (("B1", "B2", "A1", "B1", "B2"), "B1–B2"),
+            (("A1", "A2", "A1", "A2", "B1"), "A1–A2"),
+            (("A1", "A2", "B1", "A1", "A2", "B1"), "A2"),
+            (("A1", "C2"), "Уровень неоднородный: A1 и C2"),
+            (("A1", "A1", "C2", "C2"), "Уровень неоднородный: A1 и C2"),
+            (("A1", "B1", "B2"), "Уровень неоднородный: A1, B1 и B2"),
+            (("A1", "A2", "B1", "B2"),
+             "Уровень неоднородный: A1, A2, B1 и B2"),
+            (("A1", "A2", "B1", "B2", "C1"), "B1"),
+        )
+        for levels, expected in cases:
+            with self.subTest(levels=levels):
+                rows = [(str(index), level) for index, level in enumerate(levels)]
+                self.assertEqual(app.text_level(rows), expected)
+        with self.assertRaises(ValueError):
+            app.text_level([])
+
+        self.assertEqual(app.text_level([
+            ("Yes!", "A1"), ("I waited.", "A2"),
+            ("Yes!", "A1"), ("I waited.", "A2"),
+        ]), "A1–A2")
         rows = [("I waited.", "A2"), ("I walked home.", "B1"), ("I waited.", "A2")]
         with (patch.object(app.st, "subheader") as heading,
               patch.object(app.st, "markdown") as markdown,
@@ -186,6 +207,7 @@ class JointAppTests(unittest.TestCase):
             self.assertEqual(list(ui.dataframe[0].value.iloc[:, 0]), sequence)
             self.assertEqual(list(ui.dataframe[0].value.iloc[:, 1]), ["A2", "B1", "A2", "B1"])
             self.assertEqual(len(ui.expander), 2)
+            self.assertIn("A2–B1", ui.expander[0].label)
             self.assertTrue(any("не проверена" in item.value for item in ui.get("caption")))
             self.assertTrue(any("текущей сессии" in item.value for item in ui.get("caption")))
 
@@ -197,6 +219,38 @@ class JointAppTests(unittest.TestCase):
             button(ui, "Очистить историю").click().run()
             self.assertFalse(ui.expander)
             self.assertFalse(any(button.label == "Очистить историю" for button in ui.button))
+            self.assertFalse(ui.exception)
+
+    def test_heterogeneous_history_reopens_exact_result_and_new_input_clears_card(self):
+        def predictions(sentences):
+            if sentences == ["I waited.", "I walked home."]:
+                return [1, 6]
+            return [2] * len(sentences)
+
+        with fake_joint(predictions):
+            ui = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+            ui.radio[0].set_value(app.TEXT).run()
+            original = "I waited. I walked home."
+            ui.text_area[0].set_value(original)
+            button(ui, "Определить уровень").click().run()
+            mixed = "Уровень неоднородный: A1 и C2"
+            self.assertIn(mixed, result_cards(ui)[0])
+            self.assertEqual(list(ui.dataframe[0].value.iloc[:, 1]), ["A1", "C2"])
+            self.assertIn(mixed, ui.expander[0].label)
+
+            ui.text_area[0].set_value("I waited. I waited.").run()
+            self.assertFalse(result_cards(ui))
+            self.assertEqual(len(ui.dataframe), 1)  # Saved rows remain in history.
+            button(ui, "Определить уровень").click().run()
+            self.assertIn(">A2</div>", result_cards(ui)[0])
+            self.assertIn(mixed, ui.expander[1].label)
+
+            ui.expander[1].button[0].click().run()
+            self.assertEqual(ui.text_area[0].value, original)
+            self.assertIn(mixed, result_cards(ui)[0])
+            self.assertEqual(list(ui.dataframe[0].value.iloc[:, 1]), ["A1", "C2"])
+            button(ui, "Очистить историю").click().run()
+            self.assertFalse(ui.expander)
             self.assertFalse(ui.exception)
 
     def test_confirmation_resets_on_edit_and_failed_text_keeps_input(self):

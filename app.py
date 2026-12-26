@@ -187,25 +187,33 @@ def assess(text, mode, confirmed=False):
 
 
 def text_level(rows):
-    """Close adjacent counts affect the final summary, never sentence labels."""
-    numbers = sorted(LEVELS.index(level) for _, level in rows)
-    if not numbers:
+    """Summarize the most frequent single-label predictions without hiding ties."""
+    if not rows:
         raise ValueError("Empty result")
-    counts = Counter(numbers)
-    best = sorted(range(6), key=lambda k: (-counts[k], k))[:2]
-    low, high = sorted(best)
-    if (high == low + 1 and counts[low] and counts[high]
-            and abs(counts[low] - counts[high]) / len(numbers) <= .10 + 1e-12
-            and (counts[low] + counts[high]) / len(numbers) >= .5):
-        return f"{LEVELS[low]}–{LEVELS[high]}"
-    left = LEVELS[numbers[(len(numbers) - 1) // 2]]
-    right = LEVELS[numbers[len(numbers) // 2]]
-    return left if left == right else f"{left}–{right}"
+    counts = Counter(level for _, level in rows)
+    highest_count = max(counts.values())
+    leaders = [index for index, level in enumerate(LEVELS)
+               if counts[level] == highest_count]
+    if len(leaders) == 1:
+        return LEVELS[leaders[0]]
+    consecutive = leaders[-1] - leaders[0] + 1 == len(leaders)
+    if len(leaders) == 2 and consecutive:
+        return f"{LEVELS[leaders[0]]}–{LEVELS[leaders[1]]}"
+    if len(leaders) >= 3 and consecutive and len(leaders) % 2 == 1:
+        return LEVELS[leaders[len(leaders) // 2]]
+    labels = [LEVELS[index] for index in leaders]
+    return "Уровень неоднородный: " + ", ".join(labels[:-1]) + " и " + labels[-1]
+
+
+def result_level(rows, mode):
+    return rows[0][1] if mode == SENTENCE else text_level(rows)
 
 
 def add_history(state, text, mode, rows):
+    summary = result_level(rows, mode)
     record = {"text": text, "mode": mode, "time": datetime.now().astimezone(),
-              "rows": tuple(rows)}
+              "rows": tuple(rows), "summary": summary}
+    state["summary"] = summary
     state["history"] = [record, *state.get("history", [])][:HISTORY_LIMIT]
 
 
@@ -215,6 +223,7 @@ def reopen_history(record):
     state["input"] = record["text"]
     state["request"] = (record["mode"], record["text"])
     state["result"] = (list(record["rows"]), None, False)
+    state["summary"] = record.get("summary") or result_level(record["rows"], record["mode"])
 
 
 def render_styles():
@@ -242,8 +251,7 @@ def show_history(state):
         state["history"] = []
         st.rerun()
     for index, record in enumerate(history):
-        summary = (record["rows"][0][1] if record["mode"] == SENTENCE
-                   else text_level(record["rows"]))
+        summary = record.get("summary") or result_level(record["rows"], record["mode"])
         when = record["time"].strftime("%d.%m.%Y %H:%M:%S %Z")
         with st.expander(f"{when} · {record['mode']} · {summary}"):
             st.text(record["text"])
@@ -256,24 +264,29 @@ def show_history(state):
                       on_click=reopen_history, args=(record,))
 
 
-def show_results(rows, mode):
+def show_results(rows, mode, summary=None):
     section_label("02", "РЕЗУЛЬТАТ")
-    level = rows[0][1] if mode == SENTENCE else text_level(rows)
+    level = summary if summary is not None else result_level(rows, mode)
     heading = "Предполагаемый уровень" if mode == SENTENCE else "Ориентировочный уровень текста"
+    mixed = level.startswith("Уровень неоднородный:")
+    level_class = "result-level result-level--mixed" if mixed else "result-level"
+    aria_label = "Результат" if mixed else "Уровень"
     st.markdown(
         f'<div class="result-card"><div class="result-copy">'
         f'<span class="result-kicker">ВАШ РЕЗУЛЬТАТ · CEFR</span>'
         f'<h2>{heading}</h2><p>Оценка поможет понять сложность английского материала.</p>'
-        f'</div><div class="result-level" aria-label="Уровень {level}">{level}</div></div>',
+        f'</div><div class="{level_class}" aria-label="{aria_label} {level}">{level}</div></div>',
         unsafe_allow_html=True,
     )
-    if "–" in level:
-        st.caption("Диапазон отражает неоднозначность итоговой оценки.")
     if mode == SENTENCE:
+        if "–" in level:
+            st.caption("Диапазон отражает близкие внутренние оценки соседних уровней. "
+                       "Для таблицы текста модель возвращает один исходный класс.")
         return
-    st.caption("Сводка по уровням предложений. При близком числе двух соседних уровней "
-               "показывается диапазон, в остальных случаях — медиана. "
-               "Как самостоятельная оценка CEFR всего текста пока не проверена.")
+    st.caption("Сводка по самым частым уровням предложений с учётом повторов. "
+               "Два равных соседних лидера дают диапазон; при нечётном числе подряд идущих "
+               "лидеров показывается средний. Другие ничьи показываются как неоднородность. "
+               "Как оценка CEFR всего текста сводка не проверена.")
     st.subheader("Предполагаемые уровни предложений")
     st.dataframe(pd.DataFrame(rows, columns=["Предложение", "Предполагаемый уровень"]),
                  hide_index=True, width="stretch")
@@ -318,10 +331,12 @@ def main():
     if state.get("request") != current:
         state.pop("result", None)
         state.pop("request", None)
+        state.pop("summary", None)
     model_available = MODEL_PATH.is_file()
     if not model_available:
         state.pop("result", None)
         state.pop("request", None)
+        state.pop("summary", None)
         LOGGER.error("CEFR analysis mode=%s duration_ms=0.0 model_version=unavailable "
                      "status=error error_type=MissingModelFile", mode)
         st.error(
@@ -331,6 +346,7 @@ def main():
     if model_available and st.button("Определить уровень", type="primary",
                                      width="stretch"):
         state.request = current
+        state.pop("summary", None)
         with st.spinner("Читаем и оцениваем…"):
             state.result = assess(text, mode)
         if state.result[0]:
@@ -340,6 +356,7 @@ def main():
         if confirm:
             st.warning(hint)
             if st.button("Это английский — продолжить", key="confirm_language"):
+                state.pop("summary", None)
                 with st.spinner("Читаем и оцениваем…"):
                     state.result = assess(text, mode, confirmed=True)
                 if state.result[0]:
@@ -348,7 +365,7 @@ def main():
         elif hint:
             st.error(hint)
         else:
-            show_results(rows, mode)
+            show_results(rows, mode, state.get("summary"))
     show_history(state)
 
 
