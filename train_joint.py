@@ -15,7 +15,7 @@ from threadpoolctl import threadpool_limits
 
 from cefr import JOINT_PATH as MODEL, predict_bundle
 from evaluate import metrics
-from experiment_ridge_accuracy import fit_variant
+from research.experiment_ridge_accuracy import fit_variant
 from joint_data import OUT, digest_ids, load_split, sha
 from joint_features import decode, fit_features, transform
 from joint_encoder import (REVISION as ENCODER_REVISION, load_cache, vector_digest,

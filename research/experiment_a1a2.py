@@ -20,7 +20,7 @@ from threadpoolctl import threadpool_limits
 from cefr import MODEL_PATH, predict_levels
 from train import load_data, score
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "data/private/bostanci-a1-a2/CEFRLevel_clean.csv"
 DIGEST = "e6ed4f42d134e630868be90a17d949cb71349bc63960d7906342de1c2294d2fc"
 

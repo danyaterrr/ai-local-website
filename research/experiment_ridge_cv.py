@@ -16,7 +16,7 @@ from sklearn.metrics import confusion_matrix
 from sklearn.model_selection import StratifiedKFold
 from threadpoolctl import threadpool_limits
 
-from experiment_ridge_boundaries import fit_predict, metrics
+from research.experiment_ridge_boundaries import fit_predict, metrics
 from train import CORPUS, EXCLUSIONS, REVISION, ROOT
 
 SEED = 42

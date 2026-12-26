@@ -18,7 +18,7 @@ import numpy as np
 from threadpoolctl import threadpool_limits
 
 from cefr import MODEL_PATH, predict_bundle
-from experiment_ridge_accuracy import CUTOFFS, REVISION, ROOT, SEED, fit_variant, load_part
+from research.experiment_ridge_accuracy import CUTOFFS, REVISION, ROOT, SEED, fit_variant, load_part
 
 SELECTED = "ridge_structure_1.7_5.3"
 EXPECTED_CUTOFFS = [1.7, 2.5, 3.5, 4.5, 5.3]

@@ -25,10 +25,10 @@ from sklearn.metrics import precision_recall_fscore_support
 from threadpoolctl import threadpool_limits
 
 from cefr import LEVELS, MODEL_PATH, predict_bundle
-from experiment_ridge_accuracy import CUTOFFS, REVISION as CEFR_REVISION
-from experiment_ridge_accuracy import fit_variant, load_part
+from research.experiment_ridge_accuracy import CUTOFFS, REVISION as CEFR_REVISION
+from research.experiment_ridge_accuracy import fit_variant, load_part
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 README_ROOT = ROOT / "data/private/readmepp"
 README_REVISION = "b7b6d0808ad2e12c77867a0563ba7b229cbaf911"
 MANIFEST = ROOT / "docs/results/readmepp-651-selection.csv"
@@ -217,7 +217,7 @@ def evaluate(rows, texts, workbook_sha256):
                      "config": {"family": "ridge", "alpha": 1.0,
                                 "class_weight_power": 0.5, "word_ngrams": [1, 2],
                                 "char_ngrams": [2, 5], "seed": 42},
-                     "code_sha256": sha256((ROOT / "experiment_ridge_accuracy.py").read_bytes()),
+                     "code_sha256": sha256((ROOT / "research/experiment_ridge_accuracy.py").read_bytes()),
                      "cutoffs": list(CUTOFFS[PRIOR_NAME]), "metrics": metrics(truth, previous_prediction)},
         "selected": {"name": SELECTED_NAME, "model_sha256": model_digest,
                      "config": selected["config"], "cutoffs": selected["cutoffs"],

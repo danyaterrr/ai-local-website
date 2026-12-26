@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from compare_joint_reports import compare
+from research.compare_joint_reports import compare
 
 
 class CompareJointReportsTests(unittest.TestCase):

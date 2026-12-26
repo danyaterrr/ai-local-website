@@ -17,8 +17,8 @@ from sklearn.linear_model import Ridge
 from threadpoolctl import threadpool_limits
 
 from cefr import LEVELS, MODEL_PATH, predict_bundle, structural_features
-from evaluate_readmepp_residual import read_source
-from experiment_ridge_accuracy import load_part
+from research.evaluate_readmepp_residual import read_source
+from research.experiment_ridge_accuracy import load_part
 from train import CORPUS, EXCLUSIONS, REVISION, ROOT
 
 
