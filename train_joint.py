@@ -18,7 +18,8 @@ from evaluate import metrics
 from experiment_ridge_accuracy import fit_variant
 from joint_data import OUT, digest_ids, load_split, sha
 from joint_features import decode, fit_features, transform
-from joint_encoder import REVISION as ENCODER_REVISION
+from joint_encoder import (REVISION as ENCODER_REVISION, load_cache, vector_digest,
+                           verify_against_encoder)
 
 BASE = "ridge_structure_1.7_5.3"
 SPLIT = "f3c1415e25c05af15c863d6c26e721af59e80dac4f23d5189780926177680e36"
@@ -180,18 +181,23 @@ def data_for_run():
 
 
 def embeddings(data):
-    with np.load(OUT / "normalized-encoder.npz") as cached:
-        if cached["ids"].item() != digest_ids(data) or cached["revision"].item() != ENCODER_REVISION:
-            raise ValueError("Encoder cache mismatch")
-        return cached["x"]
+    return load_cache(OUT / "normalized-encoder.npz", data)
+
+
+def ensure_cv_cache(cv, vectors):
+    if cv.get("encoder_cache_sha256") != vector_digest(vectors):
+        raise ValueError("CV report has a different or unverifiable MiniLM cache; "
+                         "rerun `python train_joint.py cv`")
 
 
 def select():
     data, _ = data_for_run()
-    scores = train_cv(data, embeddings(data))
+    vectors = embeddings(data)
+    scores = train_cv(data, vectors)
     eligible = {name: key for name in RECIPES if (key := rank(scores[name], scores[BASE]))}
     selected = max(eligible, key=eligible.get) if eligible else None
-    save("cv.json", {"split": SPLIT, "scores": scores, "eligible": eligible,
+    save("cv.json", {"split": SPLIT, "encoder_cache_sha256": vector_digest(vectors),
+                     "scores": scores, "eligible": eligible,
                      "selected": selected, "recipes": {k: asdict(r) for k, r in RECIPES.items()}})
     print("Selected:", selected, flush=True)
 
@@ -202,12 +208,16 @@ def fit():
     name = cv["selected"]
     if not name or cv["split"] != SPLIT or cv["recipes"][name] != asdict(RECIPES[name]):
         raise ValueError("No matching selected recipe")
+    vectors = embeddings(data)
+    ensure_cv_cache(cv, vectors)
     recipe = RECIPES[name]
     bundle, x = fit_features(data.text, recipe.mode)
     if recipe.method.startswith("encoder"):
         from joint_encoder import encoder, pack
-        x = hstack([x, embeddings(data)], format="csr")
-        bundle["encoder"] = pack(encoder())
+        files = pack(encoder())
+        verify_against_encoder(data, vectors, files)
+        x = hstack([x, vectors], format="csr")
+        bundle["encoder"] = files
     bundle.update(fit_head(data, x, recipe))
     bundle["config"] = {"family": "joint", "variant": name, "recipe": asdict(recipe),
                         "manifest_sha256": SPLIT, "train_ids": digest_ids(data)}

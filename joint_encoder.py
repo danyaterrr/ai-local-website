@@ -1,12 +1,86 @@
 """Frozen MiniLM. The app restores all weights and tokenizer offline."""
+import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import BadZipFile
 
 import numpy as np
 from joint_features import normalize
 
 MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+# Bump when text normalization, tokenization, pooling or vector normalization changes.
+ENCODING_VERSION = 1
+VECTOR_SIZE = 384
+
+
+def text_digest(sentences):
+    digest = hashlib.sha256()
+    for sentence in sentences:
+        value = normalize(sentence).encode("utf-8")
+        digest.update(len(value).to_bytes(8, "big"))
+        digest.update(value)
+    return digest.hexdigest()
+
+
+def vector_digest(vectors):
+    return hashlib.sha256(np.ascontiguousarray(vectors).tobytes()).hexdigest()
+
+
+def check_vectors(vectors, count):
+    if (vectors.dtype != np.float32 or vectors.shape != (count, VECTOR_SIZE)
+            or not np.isfinite(vectors).all()):
+        raise ValueError("invalid vector dtype, shape or values")
+
+
+def save_cache(path, frame, vectors):
+    from joint_data import digest_ids
+
+    check_vectors(vectors, len(frame))
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=path.parent) as folder:
+        staged = Path(folder) / path.name
+        np.savez(staged, ids=digest_ids(frame), model=MODEL, revision=REVISION,
+                 encoding_version=ENCODING_VERSION, text_sha256=text_digest(frame.text),
+                 x_sha256=vector_digest(vectors), x=vectors)
+        staged.replace(path)
+
+
+def load_cache(path, frame):
+    from joint_data import digest_ids
+
+    try:
+        with np.load(path, allow_pickle=False) as cached:
+            required = {"ids", "model", "revision", "encoding_version", "text_sha256",
+                        "x_sha256", "x"}
+            if not required.issubset(cached.files):
+                raise ValueError("old or incomplete cache format")
+            if (cached["ids"].item() != digest_ids(frame)
+                    or cached["model"].item() != MODEL
+                    or cached["revision"].item() != REVISION
+                    or cached["encoding_version"].item() != ENCODING_VERSION
+                    or cached["text_sha256"].item() != text_digest(frame.text)):
+                raise ValueError("input data or encoder version mismatch")
+            vectors = cached["x"]
+            check_vectors(vectors, len(frame))
+            if cached["x_sha256"].item() != vector_digest(vectors):
+                raise ValueError("vector checksum mismatch")
+            return vectors
+    except (OSError, ValueError, KeyError, EOFError, BadZipFile) as exc:
+        raise ValueError(f"MiniLM cache cannot be verified ({exc}); "
+                         "regenerate it with `python joint_encoder.py`") from exc
+
+
+def verify_against_encoder(frame, vectors, files):
+    # Check every training row against the exact encoder that will be shipped.
+    actual = encode(restore(files), frame.text)
+    check_vectors(actual, len(frame))
+    try:
+        np.testing.assert_allclose(vectors, actual, rtol=1e-5, atol=1e-6)
+    except AssertionError as exc:
+        raise ValueError("MiniLM cache differs from the packed encoder; "
+                         "regenerate it with `python joint_encoder.py`") from exc
 
 
 def encoder():
@@ -57,12 +131,12 @@ def encode(pair, sentences):
 
 
 def precompute():
-    from joint_data import OUT, load_split, digest_ids
+    from joint_data import OUT, load_split
 
     frame, _ = load_split()
     train = frame[frame.fold != 0]
     vectors = encode(encoder(), train.text)
-    np.savez(OUT / "normalized-encoder.npz", ids=digest_ids(train), revision=REVISION, x=vectors)
+    save_cache(OUT / "normalized-encoder.npz", train, vectors)
     print(vectors.shape)
 
 
