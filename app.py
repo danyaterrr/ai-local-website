@@ -3,6 +3,7 @@
 import hashlib
 import io
 import logging
+import sys
 import unicodedata
 from collections import Counter
 
@@ -12,7 +13,10 @@ import pysbd
 import streamlit as st
 from lingua import Language, LanguageDetectorBuilder
 
-from cefr import LEVELS, MODEL_PATH, predict_bundle
+from cefr import JOINT_PATH, LEVELS, MODEL_PATH, predict_bundle
+
+if "--joint" in sys.argv[1:]:
+    MODEL_PATH = JOINT_PATH
 
 SENTENCE = "Предложение"
 TEXT = "Текст"
@@ -80,7 +84,7 @@ def assess(text, mode, confirmed=False):
 
     try:
         info = MODEL_PATH.stat()
-        model = load_model((info.st_mtime_ns, info.st_size))
+        model = load_model((MODEL_PATH.name, info.st_mtime_ns, info.st_size))
         predictions = predict_bundle(model, sentences)
         rows = []
         for sentence, level in zip(sentences, predictions, strict=True):
@@ -122,7 +126,10 @@ def main():
     if state.get("request") != current:
         state.pop("result", None)
     if not MODEL_PATH.is_file():
-        st.error("Файл модели отсутствует. Запустите train_selected_ridge.py по инструкции в README.")
+        if MODEL_PATH == JOINT_PATH:
+            st.error("Файл joint.joblib отсутствует. Выполните шаги обучения из docs/JOINT_CEFR.md.")
+        else:
+            st.error("Файл модели отсутствует. Запустите train_selected_ridge.py по инструкции в README.")
         return
     if st.button("Оценить", type="primary"):
         state.request = current

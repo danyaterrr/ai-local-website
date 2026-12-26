@@ -8,6 +8,7 @@ from scipy.sparse import hstack
 
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 MODEL_PATH = Path(__file__).resolve().parent / "models/local/cefr.joblib"
+JOINT_PATH = MODEL_PATH.with_name("joint.joblib")
 STRUCTURE_WORDS = re.compile(r"\w+", re.UNICODE)
 
 
@@ -40,6 +41,9 @@ def predict_levels(classifiers, features):
 def predict_bundle(bundle, sentences):
     """Use the same fitted model for one sentence or a sequence of sentences."""
     family = bundle["config"]["family"]
+    if family == "joint":
+        from joint_features import predict
+        return predict(bundle, sentences)
     if family == "ridge_structure":
         features = hstack([
             bundle["word"].transform(sentences),
