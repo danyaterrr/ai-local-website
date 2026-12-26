@@ -21,13 +21,13 @@
 ```powershell
 # Windows
 py -3.12 -m venv .venv
-./.venv/Scripts/python.exe -m pip install -r requirements-joint.txt
+./.venv/Scripts/python.exe -m pip install -r requirements.txt
 ```
 
 ```bash
 # macOS
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements-joint.txt
+.venv/bin/python -m pip install -r requirements.txt
 ```
 
 Для создания файла модели выполните [этапы подготовки данных и обучения](docs/JOINT_CEFR.md#воспроизведение). Первый запуск обучения требует доступных корпусов и получения MiniLM. После подготовки прогноз выполняется локально.

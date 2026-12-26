@@ -36,7 +36,7 @@ from sklearn.svm import LinearSVC
 from threadpoolctl import threadpool_limits
 
 from cefr import structural_features as structural
-from experiment_ridge_boundaries import metrics
+from research.experiment_ridge_boundaries import metrics
 from train import CORPUS, EXCLUSIONS, REVISION, ROOT
 
 SEED = 42

@@ -176,8 +176,8 @@ def monitor(current, previous):
 
 def evaluate_selected_ridge():
     """Monitor the active, fixed Ridge on previously reviewed CEFR-SP dev."""
-    from experiment_ridge_accuracy import load_part
-    from train_selected_ridge import EXPECTED_CUTOFFS, OUTPUT_REPORT, SELECTED, SELECTION_REPORT
+    from research.experiment_ridge_accuracy import load_part
+    from research.train_selected_ridge import EXPECTED_CUTOFFS, OUTPUT_REPORT, SELECTED, SELECTION_REPORT
 
     selection = json.loads(SELECTION_REPORT.read_text(encoding="utf-8"))
     training = json.loads(OUTPUT_REPORT.read_text(encoding="utf-8"))
@@ -217,8 +217,8 @@ def evaluate_selected_ridge():
     worktree_dirty = bool(subprocess.check_output(
         ["git", "status", "--porcelain", "--untracked-files=normal"], cwd=ROOT))
     code_hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
-                   for name in ("evaluate.py", "cefr.py", "experiment_ridge_accuracy.py",
-                                "train_selected_ridge.py", "train.py")}
+                   for name in ("evaluate.py", "cefr.py", "research/experiment_ridge_accuracy.py",
+                                "research/train_selected_ridge.py", "train.py")}
     report = {
         "created_at": now.isoformat(), "project_revision": revision,
         "project_worktree_dirty": worktree_dirty, "code_sha256": code_hashes,

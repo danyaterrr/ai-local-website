@@ -23,13 +23,13 @@
 
 Выбранная модель загружена без переобучения из локального `models/local/cefr.joblib`, SHA-256 `0dc15ba81275d4fec0ead79980d84370f23f0537c0fea228b2ade21c8704d544`. Она обучена на 7 165 строках CEFR-SP `train`; SHA-256 списка обучающих ID `51d56ac5de911c81b5efad783d31b75753f1718fb75a19196eca8aea5b3de101`. Параметры: словный TF-IDF 1–2, символьный TF-IDF 2–5, семь стандартизованных структурных признаков с множителем 0,25, Ridge `alpha=1`, веса `frequency^-0.5`, пороги `[1,7; 2,5; 3,5; 4,5; 5,3]`.
 
-Файл прежнего Ridge не сохранился. Его повторно обучили **только на том же CEFR-SP `train`**, используя зафиксированный вариант `current` из `experiment_ridge_accuracy.py`: словный TF-IDF 1–2, символьный 2–5, Ridge `alpha=1`, веса `frequency^-0.5`, пороги `[1,9; 2,5; 3,5; 4,5; 5,1]`. Подбора параметров, чтения CEFR-SP `dev` или `test` при этом не было. Поэтому сравнение относится к воспроизведённой конфигурации прежнего Ridge, а не к проверке байтового тождества с несохранённым файлом. Ревизия CEFR-SP — `2ba4a5005fbff68ab0f863891cf977c50fdcda29`; SHA-256 кода `experiment_ridge_accuracy.py` для этой конфигурации — `c17fd07ec98de5cfdac8edcd491b07e76bc8bc83df367fc243be1b53e1e27cd4`.
+Файл прежнего Ridge не сохранился. Его повторно обучили **только на том же CEFR-SP `train`**, используя зафиксированный вариант `current` из `research/experiment_ridge_accuracy.py`: словный TF-IDF 1–2, символьный 2–5, Ridge `alpha=1`, веса `frequency^-0.5`, пороги `[1,9; 2,5; 3,5; 4,5; 5,1]`. Подбора параметров, чтения CEFR-SP `dev` или `test` при этом не было. Поэтому сравнение относится к воспроизведённой конфигурации прежнего Ridge, а не к проверке байтового тождества с несохранённым файлом. Ревизия CEFR-SP — `2ba4a5005fbff68ab0f863891cf977c50fdcda29`; SHA-256 кода `research/experiment_ridge_accuracy.py` для этой конфигурации — `c17fd07ec98de5cfdac8edcd491b07e76bc8bc83df367fc243be1b53e1e27cd4`.
 
 Команды выполнялись из корня проекта в Python 3.12.4 с scikit-learn 1.10.0, NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2, openpyxl 3.1.5 и joblib 1.6.0:
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 .venv/bin/python evaluate_readmepp_residual.py prepare
-PYTHONDONTWRITEBYTECODE=1 .venv/bin/python evaluate_readmepp_residual.py evaluate
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m research.evaluate_readmepp_residual prepare
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m research.evaluate_readmepp_residual evaluate
 ```
 
 Первая команда фиксирует список ID до прогнозов и при повторе проверяет его неизменность. Сравните выведенный SHA-256 списка с указанным выше; опубликованный хеш позволяет проверить отбор без публикации построчных меток. Вторая команда сверяет ревизии данных, список ID, SHA-256 активного файла и конфигурацию модели. Агрегированный отчёт и версии книг находятся в [readmepp-651-results.json](results/readmepp-651-results.json). Локальные прогнозы по ID без текстов находятся в игнорируемом Git файле `runs/local/readmepp-651/predictions.csv`.

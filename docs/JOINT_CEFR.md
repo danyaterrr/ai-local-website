@@ -99,7 +99,7 @@ CEFR-SP делим через StratifiedGroupKFold с seed 26012. Первый �
 В корне проекта используйте Python 3.12 в виртуальном окружении. Команды ниже предполагают, что оно активировано. Если копии корпусов уже есть на указанных ревизиях, пропустите клонирование и checkout.
 
 ```bash
-python -m pip install -r requirements-joint.txt
+python -m pip install -r requirements.txt
 git clone https://github.com/yukiar/CEFR-SP.git data/private/cefr-sp
 git -C data/private/cefr-sp checkout --detach 2ba4a5005fbff68ab0f863891cf977c50fdcda29
 git clone https://github.com/tareknaous/readme.git data/private/readmepp

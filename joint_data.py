@@ -9,9 +9,9 @@ import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold
 
 from cefr import LEVELS
-from evaluate_readmepp_residual import (README_ROOT, README_REVISION, REPORT,
+from research.evaluate_readmepp_residual import (README_ROOT, README_REVISION, REPORT,
                                         manifest_bytes, read_source)
-from experiment_ridge_accuracy import group_near_duplicates, load_part
+from research.experiment_ridge_accuracy import group_near_duplicates, load_part
 from train import ROOT, REVISION
 
 OUT = ROOT / "runs/local/joint"
