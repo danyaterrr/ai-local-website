@@ -249,7 +249,7 @@ def evaluate_holdout():
     for name, pred in predictions.items():
         scores[name] = report(control, pred)
         display(name, scores[name])
-    control[["id", "level"]].assign(**predictions).to_csv(OUT / "predictions.csv", index=False)
+    control[["id", "corpus", "level"]].assign(**predictions).to_csv(OUT / "predictions.csv", index=False)
     save("holdout.json", {"independent": False, "model": metadata, "scores": scores})
 
 
