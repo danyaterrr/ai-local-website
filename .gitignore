@@ -1,4 +1,6 @@
 # Локальные настройки и секреты
+.venv/
+__pycache__/
 .env
 .env.*
 !.env.example
@@ -8,6 +10,7 @@
 /data/private/
 /models/local/
 /runs/local/
+/docs/results/readmepp-651-selection.csv
 *.log
 
 # Файлы ОС, редакторов и временные копии

@@ -1,0 +1,209 @@
+{
+  "created_at_utc": "2026-12-25T15:06:30.642809+00:00",
+  "readme_revision": "b7b6d0808ad2e12c77867a0563ba7b229cbaf911",
+  "readme_workbook_sha256": {
+    "readme_en_test.xlsx": "e9ee0973c754db547f12ab257d4ac2fbf15be3a81e4187454c91bda6a405a557",
+    "readme_en_train.xlsx": "994f420cbf48539b28f1e12841e144e4385893f1b415c2ffb82fefbfe2274d34",
+    "readme_en_val.xlsx": "98a8fd08ad54788c60b43137fd33896a833b5b3013fbb7543f42b651c1d536a1"
+  },
+  "selection_manifest": "docs/results/readmepp-651-selection.csv",
+  "selection_manifest_sha256": "73b7c8b6a713177e4aac2606bfeb6f3f6f074abb523fbc0ca89dedad8ce19e9d",
+  "selected_id_sha256": "a5498fce07e7c1b4080cc3834ac21243eb9d450ac309a9c2425f708cc2b3b092",
+  "selection_reasons": {
+    "included": 651,
+    "language_not_english": 1,
+    "previously_inspected_example": 2,
+    "previously_scored_c2": 27,
+    "sentence_segments_not_one": 7,
+    "source_not_preapproved": 2134
+  },
+  "count": 651,
+  "reference_labels": [
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1"
+  ],
+  "c2_reference_count": 0,
+  "cefr_train_revision": "2ba4a5005fbff68ab0f863891cf977c50fdcda29",
+  "cefr_train_id_sha256": "51d56ac5de911c81b5efad783d31b75753f1718fb75a19196eca8aea5b3de101",
+  "cefr_test_used": false,
+  "parameter_search": false,
+  "previous": {
+    "name": "current",
+    "origin": "recreated in memory from fixed train-only configuration",
+    "config": {
+      "family": "ridge",
+      "alpha": 1.0,
+      "class_weight_power": 0.5,
+      "word_ngrams": [
+        1,
+        2
+      ],
+      "char_ngrams": [
+        2,
+        5
+      ],
+      "seed": 42
+    },
+    "code_sha256": "c17fd07ec98de5cfdac8edcd491b07e76bc8bc83df367fc243be1b53e1e27cd4",
+    "cutoffs": [
+      1.9,
+      2.5,
+      3.5,
+      4.5,
+      5.1
+    ],
+    "metrics": {
+      "accuracy": 0.2903225806451613,
+      "mae": 0.9293394777265745,
+      "macro_f1": 0.23324375356696708,
+      "macro_f1_labels": [
+        "A1",
+        "A2",
+        "B1",
+        "B2",
+        "C1"
+      ],
+      "errors_2_or_more": 135,
+      "errors_2_or_more_rate": 0.2073732718894009,
+      "per_level": {
+        "A1": {
+          "count": 36,
+          "predicted_count": 6,
+          "correct": 3,
+          "precision": 0.5,
+          "recall": 0.08333333333333333,
+          "f1": 0.14285714285714285
+        },
+        "A2": {
+          "count": 151,
+          "predicted_count": 16,
+          "correct": 10,
+          "precision": 0.625,
+          "recall": 0.06622516556291391,
+          "f1": 0.11976047904191617
+        },
+        "B1": {
+          "count": 137,
+          "predicted_count": 123,
+          "correct": 14,
+          "precision": 0.11382113821138211,
+          "recall": 0.10218978102189781,
+          "f1": 0.1076923076923077
+        },
+        "B2": {
+          "count": 228,
+          "predicted_count": 297,
+          "correct": 117,
+          "precision": 0.3939393939393939,
+          "recall": 0.5131578947368421,
+          "f1": 0.44571428571428573
+        },
+        "C1": {
+          "count": 99,
+          "predicted_count": 158,
+          "correct": 45,
+          "precision": 0.2848101265822785,
+          "recall": 0.45454545454545453,
+          "f1": 0.35019455252918286
+        }
+      }
+    }
+  },
+  "selected": {
+    "name": "ridge_structure_1.7_5.3",
+    "model_sha256": "0dc15ba81275d4fec0ead79980d84370f23f0537c0fea228b2ade21c8704d544",
+    "config": {
+      "family": "ridge_structure",
+      "variant": "ridge_structure_1.7_5.3",
+      "alpha": 1.0,
+      "class_weight_power": 0.5,
+      "word_ngrams": [
+        1,
+        2
+      ],
+      "char_ngrams": [
+        2,
+        5
+      ],
+      "structural_scale": 0.25,
+      "seed": 42
+    },
+    "cutoffs": [
+      1.7,
+      2.5,
+      3.5,
+      4.5,
+      5.3
+    ],
+    "metrics": {
+      "accuracy": 0.2980030721966206,
+      "mae": 0.8847926267281107,
+      "macro_f1": 0.2562833088408337,
+      "macro_f1_labels": [
+        "A1",
+        "A2",
+        "B1",
+        "B2",
+        "C1"
+      ],
+      "errors_2_or_more": 113,
+      "errors_2_or_more_rate": 0.17357910906298002,
+      "per_level": {
+        "A1": {
+          "count": 36,
+          "predicted_count": 4,
+          "correct": 3,
+          "precision": 0.75,
+          "recall": 0.08333333333333333,
+          "f1": 0.15
+        },
+        "A2": {
+          "count": 151,
+          "predicted_count": 37,
+          "correct": 21,
+          "precision": 0.5675675675675675,
+          "recall": 0.1390728476821192,
+          "f1": 0.22340425531914893
+        },
+        "B1": {
+          "count": 137,
+          "predicted_count": 125,
+          "correct": 17,
+          "precision": 0.136,
+          "recall": 0.12408759124087591,
+          "f1": 0.1297709923664122
+        },
+        "B2": {
+          "count": 228,
+          "predicted_count": 262,
+          "correct": 106,
+          "precision": 0.40458015267175573,
+          "recall": 0.4649122807017544,
+          "f1": 0.4326530612244898
+        },
+        "C1": {
+          "count": 99,
+          "predicted_count": 173,
+          "correct": 47,
+          "precision": 0.27167630057803466,
+          "recall": 0.47474747474747475,
+          "f1": 0.34558823529411764
+        }
+      }
+    }
+  },
+  "evaluation_code_sha256": "1a4f75135ae60f89023afa30931f107f0cc75d838ed4ba77e12f28a369e8d6ca",
+  "python": "3.12.4",
+  "versions": {
+    "scikit-learn": "1.10.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "openpyxl": "3.1.5",
+    "joblib": "1.6.0",
+    "threadpoolctl": "3.5.0"
+  }
+}

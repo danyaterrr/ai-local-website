@@ -1,0 +1,376 @@
+{
+  "warning": "Exploratory diagnosis on previously inspected ReadMe++; not independent validation",
+  "cefr_revision": "2ba4a5005fbff68ab0f863891cf977c50fdcda29",
+  "cefr_train_id_sha256": "51d56ac5de911c81b5efad783d31b75753f1718fb75a19196eca8aea5b3de101",
+  "cefr_dev_id_sha256": "8c266a3e48fc6a16c3d8e4d8d82b0cf3dbb3794d74ac598e6b52b39238c6d312",
+  "readmepp_size": 651,
+  "model_sha256": "fd516878033202996caee6ed6d755f1f0c5e85e5da7777c99ed518846154afb4",
+  "class_weights": "fixed from upper CEFR-SP train labels for all alternatives",
+  "tfidf_and_scaler": "fixed from selected train-only Ridge for all alternatives",
+  "cutoffs": [
+    1.7,
+    2.5,
+    3.5,
+    4.5,
+    5.3
+  ],
+  "expert_gap": {
+    "train": {
+      "mean_upper_minus_lower": 0.5684577808792742,
+      "counts": {
+        "0": 3092,
+        "1": 4073
+      }
+    },
+    "dev": {
+      "mean_upper_minus_lower": 0.6319648093841642,
+      "counts": {
+        "0": 502,
+        "1": 862
+      }
+    }
+  },
+  "length_by_level": {
+    "cefr_train_upper": {
+      "A1": {
+        "n": 47,
+        "mean_words": 9.27659574468085,
+        "median_words": 11.0
+      },
+      "A2": {
+        "n": 958,
+        "mean_words": 8.035490605427976,
+        "median_words": 7.0
+      },
+      "B1": {
+        "n": 2238,
+        "mean_words": 12.062555853440571,
+        "median_words": 11.0
+      },
+      "B2": {
+        "n": 2469,
+        "mean_words": 15.647225597407857,
+        "median_words": 15.0
+      },
+      "C1": {
+        "n": 1362,
+        "mean_words": 16.7143906020558,
+        "median_words": 16.0
+      },
+      "C2": {
+        "n": 91,
+        "mean_words": 17.175824175824175,
+        "median_words": 17.0
+      }
+    },
+    "readmepp": {
+      "A1": {
+        "n": 36,
+        "mean_words": 8.11111111111111,
+        "median_words": 7.0
+      },
+      "A2": {
+        "n": 151,
+        "mean_words": 11.85430463576159,
+        "median_words": 11.0
+      },
+      "B1": {
+        "n": 137,
+        "mean_words": 18.18978102189781,
+        "median_words": 16.0
+      },
+      "B2": {
+        "n": 228,
+        "mean_words": 22.62719298245614,
+        "median_words": 22.0
+      },
+      "C1": {
+        "n": 99,
+        "mean_words": 31.8989898989899,
+        "median_words": 29.0
+      }
+    }
+  },
+  "cefr_train_source_levels": {
+    "SCoRE": {
+      "A1": 6,
+      "A2": 655,
+      "B1": 482,
+      "B2": 38,
+      "C1": 5,
+      "C2": 0
+    },
+    "Wiki-Auto": {
+      "A1": 41,
+      "A2": 303,
+      "B1": 1756,
+      "B2": 2431,
+      "C1": 1357,
+      "C2": 91
+    }
+  },
+  "cefr_train_majority_baseline_on_readmepp": {
+    "level": "B2",
+    "n": 651,
+    "accuracy": 0.35023041474654376,
+    "mae": 0.9923195084485407,
+    "mean_signed_error": 0.6881720430107527,
+    "errors_2_or_more": 187,
+    "reference_mean": 3.3118279569892475,
+    "prediction_mean": 4.0
+  },
+  "results": {
+    "upper_expert": {
+      "cefr_dev_upper_reference": {
+        "n": 1364,
+        "accuracy": 0.5762463343108505,
+        "mae": 0.44574780058651026,
+        "mean_signed_error": -0.1378299120234604,
+        "errors_2_or_more": 28,
+        "reference_mean": 3.55058651026393,
+        "prediction_mean": 3.412756598240469
+      },
+      "cefr_dev_lower_reference": {
+        "n": 1364,
+        "accuracy": 0.4530791788856305,
+        "mae": 0.5865102639296188,
+        "mean_signed_error": 0.4941348973607038,
+        "errors_2_or_more": 53,
+        "reference_mean": 2.9186217008797652,
+        "prediction_mean": 3.412756598240469
+      },
+      "readmepp": {
+        "n": 651,
+        "accuracy": 0.2980030721966206,
+        "mae": 0.8847926267281107,
+        "mean_signed_error": 0.783410138248848,
+        "errors_2_or_more": 113,
+        "reference_mean": 3.3118279569892475,
+        "prediction_mean": 4.095238095238095
+      },
+      "readmepp_by_domain": {
+        "Captions": {
+          "n": 101,
+          "accuracy": 0.07920792079207921,
+          "mae": 1.2772277227722773,
+          "mean_signed_error": 1.2772277227722773,
+          "errors_2_or_more": 35,
+          "reference_mean": 2.0297029702970297,
+          "prediction_mean": 3.3069306930693068
+        },
+        "Dialogue": {
+          "n": 43,
+          "accuracy": 0.4186046511627907,
+          "mae": 0.627906976744186,
+          "mean_signed_error": 0.5813953488372093,
+          "errors_2_or_more": 2,
+          "reference_mean": 1.6511627906976745,
+          "prediction_mean": 2.2325581395348837
+        },
+        "Finance": {
+          "n": 44,
+          "accuracy": 0.5454545454545454,
+          "mae": 0.4772727272727273,
+          "mean_signed_error": -0.06818181818181818,
+          "errors_2_or_more": 1,
+          "reference_mean": 3.772727272727273,
+          "prediction_mean": 3.7045454545454546
+        },
+        "Guides": {
+          "n": 47,
+          "accuracy": 0.10638297872340426,
+          "mae": 1.1914893617021276,
+          "mean_signed_error": 1.1063829787234043,
+          "errors_2_or_more": 14,
+          "reference_mean": 2.234042553191489,
+          "prediction_mean": 3.3404255319148937
+        },
+        "Wikipedia": {
+          "n": 416,
+          "accuracy": 0.33413461538461536,
+          "mae": 0.8245192307692307,
+          "mean_signed_error": 0.7379807692307693,
+          "errors_2_or_more": 61,
+          "reference_mean": 3.8677884615384617,
+          "prediction_mean": 4.605769230769231
+        }
+      },
+      "readmepp_predicted_levels": {
+        "A1": 4,
+        "A2": 37,
+        "B1": 125,
+        "B2": 262,
+        "C1": 173,
+        "C2": 50
+      }
+    },
+    "lower_expert": {
+      "cefr_dev_upper_reference": {
+        "n": 1364,
+        "accuracy": 0.3101173020527859,
+        "mae": 0.8057184750733137,
+        "mean_signed_error": -0.7573313782991202,
+        "errors_2_or_more": 158,
+        "reference_mean": 3.55058651026393,
+        "prediction_mean": 2.7932551319648096
+      },
+      "cefr_dev_lower_reference": {
+        "n": 1364,
+        "accuracy": 0.6085043988269795,
+        "mae": 0.4083577712609971,
+        "mean_signed_error": -0.125366568914956,
+        "errors_2_or_more": 23,
+        "reference_mean": 2.9186217008797652,
+        "prediction_mean": 2.7932551319648096
+      },
+      "readmepp": {
+        "n": 651,
+        "accuracy": 0.4792626728110599,
+        "mae": 0.5637480798771122,
+        "mean_signed_error": 0.22887864823348694,
+        "errors_2_or_more": 28,
+        "reference_mean": 3.3118279569892475,
+        "prediction_mean": 3.5407066052227343
+      },
+      "readmepp_by_domain": {
+        "Captions": {
+          "n": 101,
+          "accuracy": 0.297029702970297,
+          "mae": 0.7821782178217822,
+          "mean_signed_error": 0.7425742574257426,
+          "errors_2_or_more": 8,
+          "reference_mean": 2.0297029702970297,
+          "prediction_mean": 2.772277227722772
+        },
+        "Dialogue": {
+          "n": 43,
+          "accuracy": 0.5581395348837209,
+          "mae": 0.4418604651162791,
+          "mean_signed_error": -0.023255813953488372,
+          "errors_2_or_more": 0,
+          "reference_mean": 1.6511627906976745,
+          "prediction_mean": 1.627906976744186
+        },
+        "Finance": {
+          "n": 44,
+          "accuracy": 0.38636363636363635,
+          "mae": 0.6590909090909091,
+          "mean_signed_error": -0.4318181818181818,
+          "errors_2_or_more": 2,
+          "reference_mean": 3.772727272727273,
+          "prediction_mean": 3.340909090909091
+        },
+        "Guides": {
+          "n": 47,
+          "accuracy": 0.40425531914893614,
+          "mae": 0.6170212765957447,
+          "mean_signed_error": 0.5319148936170213,
+          "errors_2_or_more": 1,
+          "reference_mean": 2.234042553191489,
+          "prediction_mean": 2.765957446808511
+        },
+        "Wikipedia": {
+          "n": 416,
+          "accuracy": 0.5336538461538461,
+          "mae": 0.5072115384615384,
+          "mean_signed_error": 0.1658653846153846,
+          "errors_2_or_more": 17,
+          "reference_mean": 3.8677884615384617,
+          "prediction_mean": 4.033653846153846
+        }
+      },
+      "readmepp_predicted_levels": {
+        "A1": 21,
+        "A2": 73,
+        "B1": 186,
+        "B2": 281,
+        "C1": 84,
+        "C2": 6
+      }
+    },
+    "mean_experts": {
+      "cefr_dev_upper_reference": {
+        "n": 1364,
+        "accuracy": 0.46847507331378296,
+        "mae": 0.5696480938416423,
+        "mean_signed_error": -0.43621700879765396,
+        "errors_2_or_more": 51,
+        "reference_mean": 3.55058651026393,
+        "prediction_mean": 3.1143695014662756
+      },
+      "cefr_dev_lower_reference": {
+        "n": 1364,
+        "accuracy": 0.5960410557184751,
+        "mae": 0.41715542521994137,
+        "mean_signed_error": 0.19574780058651026,
+        "errors_2_or_more": 18,
+        "reference_mean": 2.9186217008797652,
+        "prediction_mean": 3.1143695014662756
+      },
+      "readmepp": {
+        "n": 651,
+        "accuracy": 0.40706605222734255,
+        "mae": 0.6881720430107527,
+        "mean_signed_error": 0.48847926267281105,
+        "errors_2_or_more": 61,
+        "reference_mean": 3.3118279569892475,
+        "prediction_mean": 3.8003072196620584
+      },
+      "readmepp_by_domain": {
+        "Captions": {
+          "n": 101,
+          "accuracy": 0.13861386138613863,
+          "mae": 1.0594059405940595,
+          "mean_signed_error": 1.0396039603960396,
+          "errors_2_or_more": 20,
+          "reference_mean": 2.0297029702970297,
+          "prediction_mean": 3.0693069306930694
+        },
+        "Dialogue": {
+          "n": 43,
+          "accuracy": 0.46511627906976744,
+          "mae": 0.5581395348837209,
+          "mean_signed_error": 0.23255813953488372,
+          "errors_2_or_more": 1,
+          "reference_mean": 1.6511627906976745,
+          "prediction_mean": 1.8837209302325582
+        },
+        "Finance": {
+          "n": 44,
+          "accuracy": 0.5,
+          "mae": 0.5454545454545454,
+          "mean_signed_error": -0.22727272727272727,
+          "errors_2_or_more": 2,
+          "reference_mean": 3.772727272727273,
+          "prediction_mean": 3.5454545454545454
+        },
+        "Guides": {
+          "n": 47,
+          "accuracy": 0.2765957446808511,
+          "mae": 0.8723404255319149,
+          "mean_signed_error": 0.7872340425531915,
+          "errors_2_or_more": 7,
+          "reference_mean": 2.234042553191489,
+          "prediction_mean": 3.021276595744681
+        },
+        "Wikipedia": {
+          "n": 416,
+          "accuracy": 0.47115384615384615,
+          "mae": 0.6057692307692307,
+          "mean_signed_error": 0.4230769230769231,
+          "errors_2_or_more": 31,
+          "reference_mean": 3.8677884615384617,
+          "prediction_mean": 4.290865384615385
+        }
+      },
+      "readmepp_predicted_levels": {
+        "A1": 12,
+        "A2": 50,
+        "B1": 158,
+        "B2": 287,
+        "C1": 124,
+        "C2": 20
+      }
+    }
+  }
+}
