@@ -11,7 +11,7 @@ from streamlit.testing.v1 import AppTest
 import app
 import cefr
 from cefr import JOINT_PATH
-from train import ROOT
+from scripts.train import ROOT
 
 
 def result_cards(ui):

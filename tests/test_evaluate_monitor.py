@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from evaluate import metrics, monitor
+from scripts.evaluate import metrics, monitor
 
 
 class QualityMonitorTests(unittest.TestCase):

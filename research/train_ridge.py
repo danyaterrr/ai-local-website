@@ -17,7 +17,7 @@ from threadpoolctl import threadpool_limits
 
 from cefr import MODEL_PATH, predict_bundle
 from research.experiment_ridge_boundaries import choose_boundaries, features, fit_predict, fit_ridge, metrics
-from train import ID_HASH, REVISION, ROOT, load_data
+from scripts.train import ID_HASH, REVISION, ROOT, load_data
 
 
 def main():

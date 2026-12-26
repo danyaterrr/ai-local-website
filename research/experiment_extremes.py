@@ -11,7 +11,7 @@ from sklearn.metrics import accuracy_score, f1_score, mean_absolute_error, recal
 from sklearn.model_selection import train_test_split
 from threadpoolctl import threadpool_limits
 
-from train import ROOT, load_data
+from scripts.train import ROOT, load_data
 
 
 def decode(probabilities, low, high):

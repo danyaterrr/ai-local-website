@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from evaluate import metrics
+from scripts.evaluate import metrics
 
 
 def read_report(path, column):

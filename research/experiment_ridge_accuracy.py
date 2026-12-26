@@ -37,7 +37,7 @@ from threadpoolctl import threadpool_limits
 
 from cefr import structural_features as structural
 from research.experiment_ridge_boundaries import metrics
-from train import CORPUS, EXCLUSIONS, REVISION, ROOT
+from scripts.train import CORPUS, EXCLUSIONS, REVISION, ROOT
 
 SEED = 42
 CURRENT_CUTOFFS = (1.9, 2.5, 3.5, 4.5, 5.1)

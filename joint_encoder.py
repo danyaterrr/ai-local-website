@@ -34,7 +34,7 @@ def check_vectors(vectors, count):
 
 
 def save_cache(path, frame, vectors):
-    from joint_data import digest_ids
+    from scripts.joint_data import digest_ids
 
     check_vectors(vectors, len(frame))
     path = Path(path)
@@ -48,7 +48,7 @@ def save_cache(path, frame, vectors):
 
 
 def load_cache(path, frame):
-    from joint_data import digest_ids
+    from scripts.joint_data import digest_ids
 
     try:
         with np.load(path, allow_pickle=False) as cached:
@@ -131,7 +131,7 @@ def encode(pair, sentences):
 
 
 def precompute():
-    from joint_data import OUT, load_split
+    from scripts.joint_data import OUT, load_split
 
     frame, _ = load_split()
     train = frame[frame.fold != 0]

@@ -5,9 +5,9 @@ from unittest.mock import patch
 
 import numpy as np
 
-from evaluate import metrics
+from scripts.evaluate import metrics
 from joint_features import fit_features, transform
-from train import ROOT
+from scripts.train import ROOT
 
 
 class JointProtocolTests(unittest.TestCase):

@@ -21,7 +21,7 @@ from threadpoolctl import threadpool_limits
 
 from cefr import LEVELS, MODEL_PATH, predict_levels
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "data/private/cefr-sp"
 REVISION = "2ba4a5005fbff68ab0f863891cf977c50fdcda29"
 ID_HASH = "61edeeb0d0e4948d0b256df5e196b5d47d763a51eeafff77a5c1eacbd85cedd6"
@@ -38,7 +38,7 @@ WORDS = re.compile(r"[A-Za-z]+(?:['’-][A-Za-z]+)*")
 
 def load_data(*, include_test=False):
     if not CORPUS.is_dir():
-        raise SystemExit("Сначала загрузите CEFR-SP в data/private/cefr-sp по инструкции README.")
+        raise SystemExit("Сначала загрузите CEFR-SP в data/private/cefr-sp по протоколу docs/JOINT_CEFR.md.")
     if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=CORPUS).decode().strip() != REVISION:
         raise SystemExit(f"Ожидается ревизия CEFR-SP {REVISION}")
     parts = {"train": [], "dev": []}

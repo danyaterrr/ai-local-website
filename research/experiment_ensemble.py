@@ -14,7 +14,7 @@ from sklearn.metrics import accuracy_score, cohen_kappa_score, f1_score, mean_ab
 from threadpoolctl import threadpool_limits
 from transformers import AutoModel, AutoTokenizer
 
-from train import ROOT, WORDS, load_data
+from scripts.train import ROOT, WORDS, load_data
 
 MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"

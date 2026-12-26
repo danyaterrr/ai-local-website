@@ -14,7 +14,7 @@ from sklearn.metrics import accuracy_score, cohen_kappa_score, f1_score, mean_ab
 from sklearn.model_selection import StratifiedKFold
 from threadpoolctl import threadpool_limits
 
-from train import ROOT, load_data
+from scripts.train import ROOT, load_data
 
 
 def features(train_text, other_text):

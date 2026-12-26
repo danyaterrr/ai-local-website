@@ -2,7 +2,6 @@
 setlocal
 cd /d "%~dp0"
 set "PYTHON=.venv\Scripts\python.exe"
-if not exist "%PYTHON%" if exist "..\..\..\.venv\Scripts\python.exe" set "PYTHON=..\..\..\.venv\Scripts\python.exe"
 if not exist "%PYTHON%" (
   echo Python environment is missing. See README.md for setup.
   exit /b 1
