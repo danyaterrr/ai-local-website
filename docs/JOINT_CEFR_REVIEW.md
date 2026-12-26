@@ -1,8 +1,8 @@
 # Ревью совместной модели CEFR
 
-Это отчёт о проверенном тогда коммите. В текущей ветке приложение запускает совместную модель обычной командой без `--joint`; команды с флагом ниже сохранены как запись прежней проверки.
+Это отчёт о проверенном тогда коммите. В текущей версии приложение запускает совместную модель обычной командой без `--joint`; упоминания флага в результатах ниже относятся к прежнему коммиту.
 
-Проверяемый коммит: `48b6b69` (`origin/feat/joint-cefr`). Проверка выполнена 26 декабря 2026 года на MacBook Air, Apple Silicon (`arm64`, macOS 26.6.2, Python 3.12.4). Изолированное окружение: `/private/tmp/joint-cefr-review-venv`, пакеты установлены из `requirements.txt`. Корпуса остались в `data/private/`; локальные результаты и файлы модели находятся в `runs/local/joint/` и `models/local/`. Ветка ревью не заменяет действующую модель приложения без `--joint`.
+Проверяемый коммит: `48b6b69` (`origin/feat/joint-cefr`). Проверка выполнена 26 декабря 2026 года на MacBook Air, Apple Silicon (`arm64`, macOS 26.6.2, Python 3.12.4). Изолированное окружение: `/private/tmp/joint-cefr-review-venv`, пакеты установлены из `requirements.txt`. Корпуса остались в `data/private/`; локальные результаты и файлы модели находятся в `runs/local/joint/` и `models/local/`.
 
 ## Замечания автору
 
@@ -45,22 +45,7 @@
 
 ## Повторение на втором Mac
 
-Клонировать CEFR-SP и ReadMe++ только в `data/private/` и закрепить ревизии командами из [протокола](JOINT_CEFR.md#воспроизведение). Если копии уже есть, сверить `git -C data/private/cefr-sp rev-parse HEAD` и `git -C data/private/readmepp rev-parse HEAD`. Из корня проекта:
-
-```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python joint_data.py
-HF_HUB_DISABLE_XET=1 .venv/bin/python joint_encoder.py
-.venv/bin/python train_joint.py cv
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python train_joint.py fit
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python train_joint.py holdout
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -m unittest discover -s tests -v
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -m streamlit run app.py \
-  --server.address 127.0.0.1 --browser.gatherUsageStats false -- --joint
-```
-
-На этом Mac первая загрузка закреплённого MiniLM через Hugging Face Xet остановилась; `HF_HUB_DISABLE_XET=1` перевёл её на HTTP и вычисление векторов завершилось. До получения весов сеть необходима; собранный `joint.joblib` содержит токенизатор и веса, прогноз выполняется локально. Сравнить хеш `groups.csv`, `cv.json` (`selected`) и матрицы `holdout.json` с опубликованными значениями. SHA-256 нового `joint.joblib` использовать для проверки целостности своей сборки, не требуя равенства Windows-хешу. После остановки Streamlit проверить запуск без `--joint`: он должен использовать прежний `models/local/cefr.joblib`.
+Для повторной сборки используйте закреплённые ревизии корпусов и порядок команд из [протокола](JOINT_CEFR.md#воспроизведение). Во время прежней проверки первая загрузка MiniLM через Hugging Face Xet остановилась; `HF_HUB_DISABLE_XET=1` перевёл её на HTTP. После получения весов собранный `joint.joblib` прогнозирует локально. Сравнивайте хеш разбиения, конфигурацию, матрицы и прогнозы; бинарный SHA-256 нового файла подтверждает целостность именно этой сборки и может отличаться между эквивалентными сборками. Текущий запуск приложения описан в [README](../README.md#установка-и-запуск).
 
 ## Команда мониторинга
 
