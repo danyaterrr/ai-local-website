@@ -36,7 +36,7 @@ LOGGER.setLevel(logging.INFO)
 LOGGER.propagate = False
 COMPARISON_LANGUAGES = ("es", "fr", "de", "it", "pt", "nl")
 WORDS = re.compile(r"[A-Za-z]+(?:'[A-Za-z]+)?")
-STYLE_PATH = Path(__file__).with_name("app_style.css")
+STYLE_PATH = Path(__file__).resolve().parent / "assets/app_style.css"
 
 
 @st.cache_resource(show_spinner=False)
