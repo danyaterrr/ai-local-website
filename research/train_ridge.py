@@ -1,7 +1,7 @@
-"""Build the exploratory Ridge CEFR model; --activate switches the local app to it.
+"""Собрать исследовательский Ridge; --activate переключает на него локальное приложение.
 
-Thresholds are chosen on train-only out-of-fold predictions. The test split is
-not read. This does not constitute a new independent final evaluation.
+Пороги выбираются по прогнозам вне фолдов только на train. Часть test не читается.
+Сборка не является новой независимой итоговой оценкой.
 """
 
 import argparse

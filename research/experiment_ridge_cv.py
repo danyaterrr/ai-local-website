@@ -1,6 +1,6 @@
-"""Train-only nested CV for Ridge cutoffs, followed by one descriptive dev comparison.
+"""Вложенная проверка порогов Ridge на train и описательное сравнение на dev.
 
-No CEFR-SP test file is opened. Do not use dev results to change the search rule.
+Часть test CEFR-SP не открывается. Результаты dev не меняют правило поиска.
 """
 
 import hashlib
@@ -25,7 +25,7 @@ CURRENT = (1.9, 2.5, 3.5, 4.5, 5.1)
 
 
 def load_train_dev():
-    """Read only the two allowed partitions from the pinned source revision."""
+    """Читать только две разрешённые части закреплённой ревизии источника."""
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=CORPUS, text=True).strip()
     if revision != REVISION:
         raise SystemExit(f"Expected CEFR-SP revision {REVISION}; found {revision}")
@@ -76,7 +76,7 @@ def quick_score(y, prediction):
 
 
 def select_cutoffs(raw, y):
-    """Prespecified constrained macro-F1 search on inner OOF predictions."""
+    """Заранее заданный поиск Macro-F1 с ограничениями по внутренним прогнозам вне фолдов."""
     reference = quick_score(y, decode(raw, BASE))
     best = None
     best_rank = None
@@ -131,7 +131,7 @@ def main():
             folds.append({"fold": number, "cutoffs": cutoffs, "size": len(valid)})
             print(f"Outer fold {number}/4: {cutoffs}", flush=True)
 
-        # Choose final cutoffs without looking at dev.
+        # Выбираем окончательные пороги, не просматривая dev.
         final_cutoffs = select_cutoffs(outer_raw, y)
         dev_raw = fit_predict(train.text, y, dev.text)
 

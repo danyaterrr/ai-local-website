@@ -1,4 +1,4 @@
-"""Protect paired control comparison from false quality claims."""
+"""Не допускать неверных выводов при парном сравнении контрольных отчётов."""
 
 import tempfile
 import unittest

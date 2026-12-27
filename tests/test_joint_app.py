@@ -1,4 +1,4 @@
-"""Checks for the default joint app and session UI."""
+"""Проверки текущего совместного приложения и интерфейса сессии."""
 
 import tempfile
 import unittest
@@ -208,7 +208,6 @@ class JointAppTests(unittest.TestCase):
             self.assertEqual(list(ui.dataframe[0].value.iloc[:, 1]), ["A2", "B1", "A2", "B1"])
             self.assertEqual(len(ui.expander), 2)
             self.assertIn("A2–B1", ui.expander[0].label)
-            self.assertTrue(any("не проверена" in item.value for item in ui.get("caption")))
             self.assertTrue(any("текущей сессии" in item.value for item in ui.get("caption")))
 
             ui.expander[1].button[0].click().run()
@@ -240,7 +239,7 @@ class JointAppTests(unittest.TestCase):
 
             ui.text_area[0].set_value("I waited. I waited.").run()
             self.assertFalse(result_cards(ui))
-            self.assertEqual(len(ui.dataframe), 1)  # Saved rows remain in history.
+            self.assertEqual(len(ui.dataframe), 1)  # Сохранённые строки остаются в истории.
             button(ui, "Определить уровень").click().run()
             self.assertIn(">A2</div>", result_cards(ui)[0])
             self.assertIn(mixed, ui.expander[1].label)

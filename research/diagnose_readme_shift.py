@@ -1,7 +1,7 @@
-"""Diagnose CEFR-SP to ReadMe++ transfer without changing the app model.
+"""Исследовать перенос с CEFR-SP на ReadMe++ без изменения модели приложения.
 
-ReadMe++ has already been inspected. Every result here is exploratory and must
-not be used as an independent estimate or for selecting a deployed model.
+ReadMe++ уже изучался. Результаты здесь исследовательские: их нельзя считать
+независимой оценкой или использовать для выбора рабочей модели.
 """
 
 import hashlib

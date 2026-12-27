@@ -1,4 +1,4 @@
-"""Text-only features shared by the experiment and both app modes."""
+"""Признаки текста, общие для эксперимента и обоих режимов приложения."""
 import re
 import unicodedata
 from functools import lru_cache
@@ -56,7 +56,7 @@ def inputs(texts, mode):
 
 
 def style(text):
-    """Length hinges and surface grammar. No corpus or topic identifiers."""
+    """Пороги длины и поверхностные признаки грамматики без ID корпуса и темы."""
     words = re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?", text)
     tokens = [w.lower() for w in words]
     n = max(1, len(tokens))
@@ -125,7 +125,7 @@ def decode(bundle, x):
 
 
 def boundary_ranges(logits, cutoffs, max_gap=0.10):
-    """Display adjacent near-ties without changing the model's single-label rule."""
+    """Показывать близкие соседние уровни без изменения одиночного прогноза модели."""
     logits = np.asarray(logits, dtype=float)
     if logits.ndim != 2 or logits.shape[1] != 5 or not np.isfinite(logits).all():
         raise ValueError("Invalid ordinal logits")
@@ -138,7 +138,7 @@ def boundary_ranges(logits, cutoffs, max_gap=0.10):
     for level, scores in zip(levels, probabilities, strict=True):
         best = np.argsort(-scores, kind="stable")[:2]
         low, high = sorted(best + 1)
-        # Require a meaningful adjacent pair containing the original decision.
+        # Диапазон должен состоять из соседних уровней и включать исходный прогноз.
         near = (high == low + 1 and level in (low, high)
                 and abs(scores[best[0]] - scores[best[1]]) <= max_gap + 1e-12
                 and scores[best].sum() >= .5 - 1e-12)

@@ -1,4 +1,4 @@
-"""Grouped CV, then freeze one estimator before the separate holdout run."""
+"""Групповая кросс-проверка и фиксация модели до оценки на отложенной части."""
 import argparse
 from dataclasses import asdict, dataclass
 from importlib.metadata import version
@@ -64,7 +64,7 @@ RECIPES = {
     "rich_ordinal_balanced": Recipe("rich", 12, alpha=2, method="encoder_ordinal"),
 }
 
-# The offset is measured in log odds. Reuse the same five fitted estimators.
+# Смещение измеряется в логитах; используем те же пять обученных классификаторов.
 for parent in ("style_ordinal", "style_ordinal_reg", "rich_ordinal", "rich_ordinal_balanced"):
     for offset in (.3, .6, .9):
         RECIPES[f"{parent}_{offset}"] = Recipe(**{**asdict(RECIPES[parent]), "logit_shift": offset})
@@ -102,7 +102,7 @@ def fit_head(frame, x, recipe):
         heads = [LogisticRegression(alpha=recipe.alpha, max_iter=500, tol=.0005)
                  .fit(x, y > i, sample_weight=w) for i in range(1, 6)]
         return {"threshold_models": heads, "logit_cutoffs": boundaries(recipe.logit_shift)}
-    # With one-step disagreements max - 0.2 softens the higher label toward the other vote.
+    # При разногласии в одну ступень уменьшаем верхнюю метку на выбранную величину.
     target = y.astype(float)
     if recipe.soften:
         disagree = frame.agreement.eq(False).to_numpy(dtype=bool, na_value=False)
@@ -113,7 +113,7 @@ def fit_head(frame, x, recipe):
 
 
 def rank(scores, base):
-    # Guard each domain, then maximize accuracy of the weaker one.
+    # Проверяем оба корпуса, затем повышаем точность на менее успешном.
     parts = [scores[k] for k in ("SP", "RM")]
     for k, s in zip(("SP", "RM"), parts):
         b = base[k]

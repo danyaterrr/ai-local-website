@@ -175,7 +175,7 @@ def monitor(current, previous):
 
 
 def evaluate_selected_ridge():
-    """Monitor the active, fixed Ridge on previously reviewed CEFR-SP dev."""
+    """Повторно проверить активный Ridge на ранее изученной dev из CEFR-SP."""
     from research.experiment_ridge_accuracy import load_part
     from research.train_selected_ridge import EXPECTED_CUTOFFS, OUTPUT_REPORT, SELECTED, SELECTION_REPORT
 
@@ -208,7 +208,7 @@ def evaluate_selected_ridge():
     rows, dev_hash = load_part("dev")
     if dev_hash != selection["dev_id_sha256"] or set(rows.level) != set(LABELS):
         raise SystemExit("Размеченная dev не совпадает с исследованием или содержит не все уровни.")
-    thresholds = [4, 6, 12, 22, 30]  # Fixed earlier on this same dev; descriptive baseline only.
+    thresholds = [4, 6, 12, 22, 30]  # Пороги выбраны на той же dev: сравнение только описательное.
     predictions = predict(rows.text, {SELECTED: bundle}, thresholds, rows.id)
     now = datetime.now(timezone.utc)
     output = RUNS / f"monitor/selected-ridge/{now:%Y%m%dT%H%M%S%fZ}"

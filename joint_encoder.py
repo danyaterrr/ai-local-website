@@ -1,4 +1,4 @@
-"""Frozen MiniLM. The app restores all weights and tokenizer offline."""
+"""Замороженная MiniLM: приложение восстанавливает веса и токенизатор локально."""
 import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,7 +9,7 @@ from joint_features import normalize
 
 MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
-# Bump when text normalization, tokenization, pooling or vector normalization changes.
+# Повышать версию при изменении нормализации текста, токенизации, усреднения или нормировки вектора.
 ENCODING_VERSION = 1
 VECTOR_SIZE = 384
 
@@ -73,7 +73,7 @@ def load_cache(path, frame):
 
 
 def verify_against_encoder(frame, vectors, files):
-    # Check every training row against the exact encoder that will be shipped.
+    # Проверяем каждую обучающую строку тем же энкодером, который войдёт в модель.
     actual = encode(restore(files), frame.text)
     check_vectors(actual, len(frame))
     try:

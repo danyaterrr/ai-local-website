@@ -61,7 +61,7 @@ def language_evidence(text):
 
 
 def language_decision(text):
-    """Use lexical evidence for short Latin text; leave weak or mixed evidence to the user."""
+    """Для короткого латинского текста учитываем лексику; сомнительные случаи подтверждает пользователь."""
     words = WORDS.findall(text)
     english = 0
     foreign_words = []
@@ -76,9 +76,9 @@ def language_decision(text):
         elif other >= 4 and other - en >= 1:
             foreign_words.append(token)
 
-    # A missing apostrophe in a first-person opening is common in learner text.
-    # The next word can be a name absent from the English frequency list. Keep
-    # other foreign lexical evidence, so a phrase such as "im Haus" is blocked.
+    # В учебном тексте апостроф после местоимения первого лица может отсутствовать.
+    # Следующее слово может быть именем, которого нет в списке частот английских слов.
+    # Остальные признаки другого языка сохраняем: например, «im Haus» отклоняется.
     first_person_opening = (len(words) >= 2 and words[0].casefold() in {"im", "i'm"})
     if first_person_opening or english:
         foreign_words = [word for word in foreign_words if word != "im"]
@@ -99,8 +99,8 @@ def language_decision(text):
     if (first_person_opening and not foreign
             and all(advantage >= -1 for advantage in english_advantage[1:])):
         return "accept"
-    # A distinctive English interjection or imperative is useful even if a
-    # statistical detector assigns a tiny, unstable lead to another language.
+    # Характерное английское междометие или повелительная форма полезны,
+    # даже если статистический определитель с небольшим перевесом выбрал другой язык.
     if len(words) == 1 and english and english_advantage[0] >= 1.2:
         return "accept"
     if (english >= 2 or (english and (pronoun or typed_pronoun))
@@ -187,7 +187,7 @@ def assess(text, mode, confirmed=False):
 
 
 def text_level(rows):
-    """Summarize the most frequent single-label predictions without hiding ties."""
+    """Обобщить частые одиночные прогнозы, сохранив информацию о равных частотах."""
     if not rows:
         raise ValueError("Empty result")
     counts = Counter(level for _, level in rows)
@@ -283,10 +283,6 @@ def show_results(rows, mode, summary=None):
             st.caption("Диапазон отражает близкие внутренние оценки соседних уровней. "
                        "Для таблицы текста модель возвращает один исходный класс.")
         return
-    st.caption("Сводка по самым частым уровням предложений с учётом повторов. "
-               "Два равных соседних лидера дают диапазон; при нечётном числе подряд идущих "
-               "лидеров показывается средний. Другие ничьи показываются как неоднородность. "
-               "Как оценка CEFR всего текста сводка не проверена.")
     st.subheader("Предполагаемые уровни предложений")
     st.dataframe(pd.DataFrame(rows, columns=["Предложение", "Предполагаемый уровень"]),
                  hide_index=True, width="stretch")
@@ -324,8 +320,6 @@ def main():
         placeholder = ("I left my notebook on the bus yesterday." if mode == SENTENCE
                        else "I left my notebook on the bus yesterday. I called the driver.")
         text = st.text_area(label, key="input", placeholder=placeholder, height=160)
-        st.caption("Модель даёт ориентир, особенно на крайних уровнях A1 и C2. "
-                   "Используйте результат как ориентир при чтении и изучении языка.")
     current = (mode, text)
     state = st.session_state
     if state.get("request") != current:

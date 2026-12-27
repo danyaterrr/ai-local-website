@@ -1,4 +1,4 @@
-"""Recheck the public aggregates and feature order without private data."""
+"""Проверить открытые агрегаты и порядок признаков без приватных данных."""
 import json
 import unittest
 from unittest.mock import patch
@@ -14,7 +14,7 @@ class JointProtocolTests(unittest.TestCase):
     def test_feature_order(self):
         sentences = ["We went home.", "We went there.", "We went home!", "I waited ."]
         order = [3, 0, 3, 2]
-        # Exercise the full numeric block even without the optional wordfreq package.
+        # Проверяем весь числовой блок даже без необязательного пакета wordfreq.
         with patch("joint_features.frequency", side_effect=lambda word: float(len(word))):
             bundle, train = fit_features(sentences, "style")
             actual = transform(bundle, [sentences[i] for i in order])

@@ -1,7 +1,7 @@
-"""Prespecified, group-aware train CV; one descriptive dev comparison after selection.
+"""Заранее заданная групповая проверка на train и описательное сравнение на dev.
 
-Run only against the pinned CEFR-SP train and dev files. Never reads test or
-writes models/local. The matching protocol is docs/RIDGE_ACCURACY_STUDY.md.
+Используются закреплённые train и dev CEFR-SP. Скрипт не читает test и не пишет
+в models/local. Протокол описан в docs/RIDGE_ACCURACY_STUDY.md.
 """
 
 import hashlib
@@ -20,7 +20,7 @@ from tempfile import TemporaryDirectory
 
 try:
     import resource
-except ImportError:  # The training path must also import on Windows.
+except ImportError:  # Модуль обучения должен импортироваться и на Windows.
     resource = None
 
 import joblib
@@ -84,7 +84,7 @@ def load_part(part):
 
 
 def group_near_duplicates(texts):
-    """Connected components for exact Jaccard >= .85 on Unicode word sets."""
+    """Связные группы по коэффициенту Жаккара >= 0,85 для множеств слов Unicode."""
     tokens = [set(WORDS.findall(unicodedata.normalize("NFKC", t).casefold())) for t in texts]
     postings = defaultdict(list)
     for index, words in enumerate(tokens):
@@ -230,7 +230,7 @@ def main():
     selected = max(allowed, key=lambda name: (cv[name]["accuracy"], -cv[name]["mae"],
                    cv[name]["macro_f1"], -NAMES.index(name)))
     print(f"Selected on train CV: {selected}", flush=True)
-    # Only now open dev. No model or parameter is changed based on its results.
+    # Только теперь открываем dev; её результаты не меняют модель и параметры.
     dev, dev_hash = load_part("dev")
     dev_results = {}
     final_resources = {}

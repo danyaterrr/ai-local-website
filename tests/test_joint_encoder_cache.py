@@ -1,4 +1,4 @@
-"""Validate the MiniLM cache without downloading weights or using private data."""
+"""Проверить кэш MiniLM без загрузки весов и доступа к приватным данным."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest

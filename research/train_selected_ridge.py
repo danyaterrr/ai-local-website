@@ -1,7 +1,7 @@
-"""Train the already selected Ridge for the app, using CEFR-SP train only.
+"""Обучить ранее выбранный Ridge для приложения только на train CEFR-SP.
 
-No parameter search or dev/test evaluation is performed. The prior local model
-is backed up before replacing models/local/cefr.joblib.
+Подбора параметров и оценки на dev/test нет. Перед заменой models/local/cefr.joblib
+сохраняется резервная копия прежней локальной модели.
 """
 
 import hashlib
@@ -27,7 +27,7 @@ OUTPUT_REPORT = ROOT / "runs/local/selected-ridge.json"
 
 
 def same_fitted_model(left, right):
-    """Recognize an identical fit despite differing joblib byte streams."""
+    """Распознать одинаковое обучение при различии байтов файлов joblib."""
     try:
         return (left["config"] == right["config"]
                 and left["cutoffs"] == right["cutoffs"]

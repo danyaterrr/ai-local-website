@@ -1,4 +1,4 @@
-"""Compare two local joint-model prediction reports on identical held-out rows."""
+"""Сравнить два локальных отчёта модели на одинаковых отложенных строках."""
 
 import argparse
 import json
@@ -18,7 +18,7 @@ def read_report(path, column):
     if frame.id.isna().any() or frame.id.str.strip().eq("").any() or frame.id.duplicated().any():
         raise ValueError(f"{path}: empty or duplicate IDs")
     if "corpus" not in frame:
-        # Reports produced before the corpus column was added retain source paths in IDs.
+        # В старых отчётах до добавления столбца корпуса путь источника остался в ID.
         frame["corpus"] = frame.id.map(
             lambda value: "SP" if "\tCEFR-SP/" in value else
             "RM" if ".xlsx:" in value else "unknown"
@@ -65,7 +65,7 @@ def compare(old_path, new_path, old_column, new_column):
                              "old": a["recall"] if a else None,
                              "new": b["recall"] if b else None,
                              "delta": b["recall"] - a["recall"] if available else None}
-        # Missing reference examples cannot establish recall, even with no metric decline.
+        # Без эталонных примеров полноту установить нельзя, даже если метрики не снизились.
         missing_recall = any(not item["available"] for item in recall.values())
         needs_review = (missing_recall or delta["accuracy"] < 0 or delta["mae"] > 0 or
                         delta["macro_f1"] < 0 or delta["large_error_n"] > 0 or

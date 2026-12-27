@@ -13,7 +13,7 @@ STRUCTURE_WORDS = re.compile(r"\w+", re.UNICODE)
 
 
 def structural_features(sentences):
-    """Seven features used by the frozen ridge_structure_1.7_5.3 experiment."""
+    """Семь признаков сохранённого эксперимента ridge_structure_1.7_5.3."""
     values = []
     for sentence in sentences:
         words = STRUCTURE_WORDS.findall(sentence)
@@ -39,7 +39,7 @@ def predict_levels(classifiers, features):
 
 
 def predict_bundle(bundle, sentences):
-    """Use the same fitted model for one sentence or a sequence of sentences."""
+    """Использовать одну обученную модель для предложения или списка предложений."""
     family = bundle["config"]["family"]
     if family == "joint":
         from joint_features import predict

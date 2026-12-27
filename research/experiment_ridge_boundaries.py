@@ -1,6 +1,6 @@
-"""Calibrate the A1/C2 boundaries on train-only out-of-fold predictions.
+"""Настроить границы A1/C2 по прогнозам вне фолдов только на train.
 
-This is an exploratory candidate. The original CEFR-SP test split is never read.
+Это исследовательский вариант; исходная часть test CEFR-SP не читается.
 """
 
 import json
@@ -38,7 +38,7 @@ def fit_predict(train_text, y, other_text):
 
 
 def decode(raw, low=1.5, high=5.5):
-    # Keep the four middle cutoffs fixed; change only the two edge decisions.
+    # Три средних порога оставляем прежними, меняем только решения на краях.
     return np.searchsorted([low, 2.5, 3.5, 4.5, high], raw, side="right") + 1
 
 
@@ -68,7 +68,7 @@ def choose_boundaries(raw, y):
     for low in np.round(np.arange(1.5, 2.301, 0.05), 2):
         for high in np.round(np.arange(4.7, 5.501, 0.05), 2):
             result = metrics(y, decode(raw, low, high))
-            # The extra edge recall cannot cost more than these train-OOF tolerances.
+            # Рост полноты крайних уровней ограничен допусками на train-прогнозах вне фолдов.
             if (result["mae"] > baseline["mae"] + 0.02
                     or result["accuracy"] < baseline["accuracy"] - 0.02
                     or result["qwk"] < baseline["qwk"] - 0.01

@@ -1,4 +1,4 @@
-"""Checks for quality metrics and repeated-run monitoring, without corpus access."""
+"""Проверки метрик и повторного мониторинга без доступа к корпусам."""
 
 import unittest
 

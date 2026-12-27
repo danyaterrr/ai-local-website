@@ -1,4 +1,4 @@
-"""Freeze grouped research splits before fitting any new estimator."""
+"""Зафиксировать групповые разделения до обучения новых моделей."""
 import hashlib
 import json
 import re
@@ -17,7 +17,7 @@ from scripts.train import ROOT, REVISION
 OUT = ROOT / "runs/local/joint"
 MANIFEST = OUT / "groups.csv"
 SEED = 26012
-# Each ReadMe++ subdomain is assigned whole. Set 0 is held out.
+# Каждый раздел ReadMe++ целиком назначается одной части; часть 0 отложена.
 TOPICS = [
     ("Image Captions", "History", "Mathematics"),
     ("Video Captions", "Natural Sciences", "Geography", "Arts and Culture"),

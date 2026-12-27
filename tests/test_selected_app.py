@@ -1,4 +1,4 @@
-"""Keep the historical Ridge model reproducible for comparisons."""
+"""Сохранять воспроизводимость исторического Ridge для сравнений."""
 
 import tempfile
 import unittest

@@ -1,1 +1,1 @@
-"""Historical model experiments kept separate from the current application."""
+"""Исторические эксперименты с моделями отделены от текущего приложения."""

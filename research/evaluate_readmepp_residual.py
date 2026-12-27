@@ -1,7 +1,7 @@
-"""Freeze and compare the unreviewed ReadMe++ A1-C1 residual without tuning.
+"""Зафиксировать и сравнить остаток ReadMe++ A1-C1 без подбора параметров.
 
-Run ``prepare`` before ``evaluate``. Only CEFR-SP train is opened to reproduce
-the previously fixed Ridge baseline; CEFR-SP test is never read.
+Запускать ``prepare`` до ``evaluate``. Для прежней базы Ridge читается только
+обучающая часть CEFR-SP; контрольная часть CEFR-SP не открывается.
 """
 
 import argparse
@@ -44,8 +44,8 @@ ALLOWED = {
     ("Captions", "Video Captions"), ("Dialogue", "Open-domain"),
     ("Finance", "Finance"),
 }
-# Fixed IDs from the earlier macOS NaturalLanguage audit. Its language check
-# rejected one row; its English sentence tokenizer rejected seven more.
+# ID зафиксированы при прежнем аудите macOS NaturalLanguage: проверка языка
+# отклонила одну строку, а разбиение английских предложений - ещё семь.
 LANGUAGE_EXCLUSIONS = {("readme_en_test.xlsx", 121)}
 SENTENCE_EXCLUSIONS = {
     ("readme_en_train.xlsx", 341), ("readme_en_train.xlsx", 419),
