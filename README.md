@@ -11,30 +11,30 @@
 
 ## Быстрый запуск
 
-Нужны **Git**, **Python 3.12** и доступ к [репозиторию на GitHub](https://github.com/danyaterrr/ai-local-website), если он закрыт. Склонируйте репозиторий и перейдите в его папку:
+Для клонирования нужны **Git** и доступ к [репозиторию на GitHub](https://github.com/danyaterrr/ai-local-website), если он закрыт:
 
 ```bash
 git clone https://github.com/danyaterrr/ai-local-website.git
 cd ai-local-website
 ```
 
-Файл модели [`models/local/joint.joblib`](models/local/joint.joblib) находится в репозитории. После клонирования обучать модель или скачивать корпуса для **запуска приложения** не нужно. Если папка проекта уже есть, перейдите в неё и выполните `git pull origin main` вместо повторного клонирования.
+Если вы скачали ZIP вместо `git clone`, распакуйте его и откройте папку, где лежат `README.md` и `go.cmd`. Если рабочая копия Git уже есть, выполните в ней `git pull origin main`.
 
-**Mac · Terminal**
-
-```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-bash go.sh
-```
+Файл модели [`models/local/joint.joblib`](models/local/joint.joblib) входит в репозиторий. Обучать модель или скачивать корпуса для **запуска приложения** не нужно.
 
 **Windows · PowerShell**
 
 ```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\go.cmd
 ```
+
+**Mac · Terminal**
+
+```bash
+bash go.sh
+```
+
+На Windows команда сама создаёт окружение с установленным Python 3.12 или 3.13. Если ни одной из этих версий нет, она скачивает подписанный установщик Python 3.12 с [python.org](https://www.python.org/downloads/release/python-31210/) и устанавливает его для текущего пользователя. На Mac нужен Python 3.12 или 3.13; `go.sh` создаёт окружение автоматически. **Первый запуск требует интернета для установки Python (если отсутствует) и зависимостей и может занять несколько минут.** После подготовки анализ выполняется локально. При ошибке установки повторите ту же команду; последующие запуски используют готовое окружение.
 
 Откройте **[127.0.0.1:8501](http://127.0.0.1:8501)**; остановка — `Ctrl+C`. Приложение запускалось на Mac. На Windows 28 декабря 2026 года команда `go.cmd` запустила сервер с ответом `HTTP 200`, а оба режима выполнили прогноз с настоящей моделью.
 
