@@ -1,5 +1,6 @@
 # Локальные настройки и секреты
 .venv/
+/.runtime/
 __pycache__/
 .env
 .env.*
