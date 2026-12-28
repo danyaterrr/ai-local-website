@@ -8,7 +8,8 @@ __pycache__/
 
 # Рабочие материалы и результаты локальных запусков
 /data/private/
-/models/local/
+/models/local/*
+!/models/local/joint.joblib
 /runs/local/
 /docs/results/readmepp-651-selection.csv
 *.log
